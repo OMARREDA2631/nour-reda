@@ -156,107 +156,27 @@
     </nav>
 
     <!-- Sidebar -->
-    </aside>
-      <div class="md:col-span-3 p-7 sm:p-10 self-center">
-        <!-- Brand Header -->
-        <div class="flex items-center justify-between mb-6">
-          <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-lg bg-brand-600 text-white flex items-center justify-center">
-              <i data-lucide="boxes" class="w-6 h-6"></i>
-            </div>
-            <div>
-              <h1 class="text-lg font-extrabold text-ink-black tracking-tight">مخازن برو <span class="text-xs font-mono font-semibold text-ink-500">v1.2</span></h1>
-              <p class="text-xs text-ink-500">نظام التحويلات المخزنية وربط Odoo ERP</p>
-            </div>
-          </div>
-          <span id="login-cloud-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-ink-100 text-ink-600 border border-ink-200">
-            <span class="w-1.5 h-1.5 rounded-full bg-ink-500"></span>
-            <span>جاري الفحص</span>
-          </span>
-        </div>
-
-        <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-4">
-          <div>
-            <label class="block text-xs font-bold text-ink-800 mb-1.5">اسم المستخدم (Username)</label>
-            <div class="relative">
-              <i data-lucide="user" class="w-4 h-4 text-ink-400 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
-              <input type="text" id="login-username" required autocomplete="username" placeholder="أدخل اسم المستخدم" class="w-full bg-ink-50 border border-ink-200 rounded-lg pr-10 pl-3.5 py-2.5 text-sm font-semibold text-ink-black focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition" />
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-ink-800 mb-1.5">كلمة المرور (Password)</label>
-            <div class="relative">
-              <i data-lucide="lock" class="w-4 h-4 text-ink-400 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
-              <input type="password" id="login-password" required autocomplete="current-password" placeholder="••••••••" class="w-full bg-ink-50 border border-ink-200 rounded-lg pr-10 pl-10 py-2.5 text-sm font-semibold text-ink-black focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition" />
-              <button type="button" onclick="toggleLoginPasswordVisibility()" class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-black p-1" title="إظهار / إخفاء كلمة المرور">
-                <i data-lucide="eye" id="login-eye-icon" class="w-4 h-4"></i>
-              </button>
-            </div>
-          </div>
-
-          <div id="login-error-box" class="hidden bg-ink-100 border border-ink-300 text-ink-900 text-xs font-bold px-3.5 py-2.5 rounded-lg flex items-center gap-2">
-            <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
-            <span id="login-error-text">بيانات الدخول غير صحيحة</span>
-          </div>
-
-          <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm py-3 rounded-lg transition flex items-center justify-center gap-2">
-            <span>تسجيل الدخول للنظام</span>
-            <i data-lucide="arrow-left" class="w-4 h-4"></i>
-          </button>
-        </form>
-
-        <!-- Default Admin Quick Fill -->
-        <div id="demo-login-box" class="hidden mt-6 pt-5 border-t border-ink-200 flex items-center justify-between gap-2">
-          <div class="text-xs text-ink-500">
-            حساب الإدارة الافتراضي: <span class="font-mono font-bold text-ink-800">admin / 1234</span>
-          </div>
-          <button type="button" onclick="quickFillAdmin()" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-ink-100 hover:bg-ink-200 text-ink-900 border border-ink-200 transition">
-            تعبئة سريعة
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- 2. MAIN APPLICATION SHELL (الواجهة الرئيسية بعد تسجيل الدخول)        -->
-  <!-- ===================================================================== -->
-  <div id="app-shell" class="hidden min-h-screen flex bg-ink-50">
-
-    <!-- Mobile Sidebar Backdrop -->
-    <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="hidden fixed inset-0 z-30 bg-black/40 lg:hidden"></div>
-
-    <nav id="bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-ink-200 grid grid-flow-col auto-cols-fr no-print" style="padding-bottom:env(safe-area-inset-bottom,0px)">
-      <button id="bn-transfers" data-tab="transfers" onclick="switchTab('transfers')" class="bn-item"><i data-lucide="arrow-left-right" class="w-5 h-5"></i><span>التحويلات</span></button>
-      <button id="bn-new-transfer" data-tab="new-transfer" onclick="switchTab('new-transfer')" class="bn-item"><i data-lucide="plus-square" class="w-5 h-5"></i><span>تحويل جديد</span></button>
-      <button id="bn-inventory" data-tab="inventory" onclick="switchTab('inventory')" class="bn-item"><i data-lucide="package" class="w-5 h-5"></i><span>الأرصدة</span></button>
-      <button id="bn-odoo-sync" data-tab="odoo-sync" onclick="switchTab('odoo-sync')" class="bn-item"><i data-lucide="file-spreadsheet" class="w-5 h-5"></i><span>Odoo</span></button>
-      <button id="bn-users" data-tab="users" onclick="switchTab('users')" class="bn-item"><i data-lucide="shield-check" class="w-5 h-5"></i><span>الحسابات</span></button>
-    </nav>
-
-    <!-- Sidebar -->
-    <aside id="app-sidebar" class="fixed lg:sticky top-0 right-0 z-40 h-screen w-72 bg-white border-l border-ink-200 flex flex-col justify-between transition-transform duration-200 translate-x-full lg:translate-x-0 shrink-0">
+    <aside id="app-sidebar" class="fixed lg:sticky top-0 right-0 z-40 h-screen w-72 bg-brand-900 border-l border-brand-800 flex flex-col justify-between transition-transform duration-200 translate-x-full lg:translate-x-0 shrink-0">
       <div>
         <!-- Sidebar Brand -->
-        <div class="h-16 px-5 border-b border-ink-200 flex items-center justify-between">
+        <div class="h-16 px-5 border-b border-white/10 flex items-center justify-between">
           <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-lg bg-brand-600 text-white flex items-center justify-center">
+            <div class="w-9 h-9 rounded-lg bg-brand-500 text-white flex items-center justify-center">
               <i data-lucide="boxes" class="w-5 h-5"></i>
             </div>
             <div>
-              <span class="text-sm font-extrabold text-ink-black block leading-none">مخازن برو</span>
-              <span class="text-[11px] font-mono text-ink-500">Odoo ERP Sync v1.2</span>
+              <span class="text-sm font-extrabold text-white block leading-none">مخازن برو</span>
+              <span class="text-[11px] font-mono text-brand-200">Odoo ERP Sync v1.2</span>
             </div>
           </div>
-          <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-ink-500 hover:bg-ink-100">
+          <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-brand-200 hover:bg-white/10">
             <i data-lucide="x" class="w-5 h-5"></i>
           </button>
         </div>
 
         <!-- Active Scope / Branch Switcher -->
-        <div class="p-4 border-b border-ink-200 bg-ink-50/70">
-          <label class="block text-[11px] font-bold text-ink-500 mb-1.5">نطاق العمل / الفرع النشط</label>
+        <div class="p-4 border-b border-white/10 bg-black/15">
+          <label class="block text-[11px] font-bold text-brand-200 mb-1.5">نطاق العمل / الفرع النشط</label>
           <div id="scope-selector-wrapper">
             <!-- Populated dynamically: select for 'all' scope users, locked badge for branch-specific users -->
           </div>
@@ -269,7 +189,7 @@
               <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
               <span>التحويلات والاستلام</span>
             </span>
-            <span id="sidebar-pending-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-brand-600 text-white">0</span>
+            <span id="sidebar-pending-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-400 text-brand-950">0</span>
           </button>
 
           <button onclick="switchTab('new-transfer')" id="nav-new-transfer" class="nav-item w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg transition">
@@ -295,21 +215,21 @@
       </div>
 
       <!-- Sidebar Footer: User Profile & Logout -->
-      <div class="p-4 border-t border-ink-200 bg-ink-50/50 space-y-3">
+      <div class="p-4 border-t border-white/10 bg-black/20 space-y-3">
         <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-full bg-ink-900 text-white flex items-center justify-center font-bold text-xs shrink-0" id="user-avatar-initials">
+          <div class="w-9 h-9 rounded-full bg-brand-600 text-white flex items-center justify-center font-bold text-xs shrink-0" id="user-avatar-initials">
             AD
           </div>
           <div class="min-w-0 flex-1">
-            <p id="sidebar-user-fullname" class="text-xs font-bold text-ink-black truncate">مدير النظام</p>
-            <p id="sidebar-user-role-label" class="text-[11px] text-ink-500 truncate">صلاحية كاملة</p>
+            <p id="sidebar-user-fullname" class="text-xs font-bold text-white truncate">مدير النظام</p>
+            <p id="sidebar-user-role-label" class="text-[11px] text-brand-200 truncate">صلاحية كاملة</p>
           </div>
-          <button onclick="openChangePasswordModal()" title="تغيير كلمة المرور" class="p-1.5 rounded-lg text-ink-500 hover:text-ink-black hover:bg-ink-200 transition">
+          <button onclick="openChangePasswordModal()" title="تغيير كلمة المرور" class="p-1.5 rounded-lg text-brand-200 hover:text-white hover:bg-white/10 transition">
             <i data-lucide="key-round" class="w-4 h-4"></i>
           </button>
         </div>
 
-        <button onclick="logoutUser()" class="w-full py-2 px-3 rounded-lg border border-ink-200 bg-white hover:bg-ink-100 text-ink-800 text-xs font-bold flex items-center justify-center gap-2 transition">
+        <button onclick="logoutUser()" class="w-full py-2 px-3 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 text-brand-50 text-xs font-bold flex items-center justify-center gap-2 transition">
           <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
           <span>تسجيل الخروج</span>
         </button>
