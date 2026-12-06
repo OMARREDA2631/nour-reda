@@ -1051,51 +1051,9 @@ GRANT EXECUTE ON FUNCTION public.can(text), public.in_scope(text) TO authenticat
       }
     ];
 
-    const DEFAULT_PRODUCTS = [
-      { sku: 'PRD-1001', name: 'لوح خشب MDF إسباني 18 ملم أبيض', unit: 'لوح', category: 'أخشاب', stock: { main: 420, hamdaniyah: 65, samer: 40, tabuk: 25, riyadh: 90 } },
-      { sku: 'PRD-1002', name: 'مفصلة هيدروليك ستانلس ستيل 35 ملم', unit: 'حبة', category: 'إكسسوارات', stock: { main: 1500, hamdaniyah: 240, samer: 180, tabuk: 110, riyadh: 320 } },
-      { sku: 'PRD-1003', name: 'مجرى درج سحاب رمان بلي 45 سم', unit: 'طقم', category: 'إكسسوارات', stock: { main: 850, hamdaniyah: 95, samer: 70, tabuk: 45, riyadh: 150 } },
-      { sku: 'PRD-1004', name: 'شريط حرف PVC أبيض 22 ملم (لفة 100م)', unit: 'لفة', category: 'مستلزمات', stock: { main: 310, hamdaniyah: 42, samer: 30, tabuk: 18, riyadh: 55 } },
-      { sku: 'PRD-1005', name: 'غراء خشب أبيض ألماني 5 كجم', unit: 'جالون', category: 'مواد لاصقة', stock: { main: 190, hamdaniyah: 28, samer: 22, tabuk: 12, riyadh: 40 } },
-      { sku: 'PRD-1006', name: 'مقبض باب ألمنيوم أسود مطفي 160 ملم', unit: 'حبة', category: 'إكسسوارات', stock: { main: 960, hamdaniyah: 130, samer: 85, tabuk: 60, riyadh: 210 } }
-    ];
+    const DEFAULT_PRODUCTS = [];
 
-    const DEFAULT_TRANSFERS = [
-      {
-        id: 'TR-2026-001',
-        source_doc: 'PO0032',
-        from_branch: 'main',
-        to_branch: 'hamdaniyah',
-        status: 'completed',
-        items: [
-          { sku: 'PRD-1001', name: 'لوح خشب MDF إسباني 18 ملم أبيض', unit: 'لوح', qty: 30 },
-          { sku: 'PRD-1002', name: 'مفصلة هيدروليك ستانلس ستيل 35 ملم', unit: 'حبة', qty: 100 }
-        ],
-        notes: 'تغذية مخزون أسبوعي - سائق محمود',
-        receiver_note: 'تم الفحص والاستلام بالكامل',
-        created_by: 'مدير النظام العام',
-        received_by: 'أمين مخزن الحمدانية',
-        created_at: '2026-12-05T10:30:00Z',
-        received_at: '2026-12-05T15:45:00Z'
-      },
-      {
-        id: 'TR-2026-002',
-        source_doc: 'ORD-HMD-19',
-        from_branch: 'hamdaniyah',
-        to_branch: 'samer',
-        status: 'pending',
-        items: [
-          { sku: 'PRD-1001', name: 'لوح خشب MDF إسباني 18 ملم أبيض', unit: 'لوح', qty: 12 },
-          { sku: 'PRD-1006', name: 'مقبض باب ألمنيوم أسود مطفي 160 ملم', unit: 'حبة', qty: 25 }
-        ],
-        notes: 'تحويل عاجل لفرع السامر',
-        receiver_note: '',
-        created_by: 'أمين مخزن الحمدانية',
-        received_by: null,
-        created_at: '2026-12-06T09:15:00Z',
-        received_at: null
-      }
-    ];
+    const DEFAULT_TRANSFERS = [];
 
     // =========================================================================
     // 2. APPLICATION STATE
