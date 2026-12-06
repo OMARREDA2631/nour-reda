@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>مخازن برو v1.1 | نظام التحويلات المخزنية وربط Odoo</title>
+  <title>مخازن برو v1.2 | نظام التحويلات المخزنية وربط Odoo</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
@@ -94,7 +94,7 @@
               <i data-lucide="boxes" class="w-6 h-6"></i>
             </div>
             <div>
-              <h1 class="text-lg font-extrabold text-ink-black tracking-tight">مخازن برو <span class="text-xs font-mono font-semibold text-ink-500">v1.1</span></h1>
+              <h1 class="text-lg font-extrabold text-ink-black tracking-tight">مخازن برو <span class="text-xs font-mono font-semibold text-ink-500">v1.2</span></h1>
               <p class="text-xs text-ink-500">نظام التحويلات المخزنية وربط Odoo ERP</p>
             </div>
           </div>
@@ -135,16 +135,7 @@
           </button>
         </form>
 
-        <!-- Default Admin Quick Fill -->
-        <div id="demo-login-box" class="hidden mt-6 pt-5 border-t border-ink-200 flex items-center justify-between gap-2">
-          <div class="text-xs text-ink-500">
-            حساب الإدارة الافتراضي: <span class="font-mono font-bold text-ink-800">admin / 1234</span>
-          </div>
-          <button type="button" onclick="quickFillAdmin()" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-ink-100 hover:bg-ink-200 text-ink-900 border border-ink-200 transition">
-            تعبئة سريعة
-          </button>
-        </div>
-      </div>
+              </div>
     </div>
   </div>
 
@@ -174,7 +165,7 @@
               <i data-lucide="boxes" class="w-6 h-6"></i>
             </div>
             <div>
-              <h1 class="text-lg font-extrabold text-ink-black tracking-tight">مخازن برو <span class="text-xs font-mono font-semibold text-ink-500">v1.1</span></h1>
+              <h1 class="text-lg font-extrabold text-ink-black tracking-tight">مخازن برو <span class="text-xs font-mono font-semibold text-ink-500">v1.2</span></h1>
               <p class="text-xs text-ink-500">نظام التحويلات المخزنية وربط Odoo ERP</p>
             </div>
           </div>
@@ -255,7 +246,7 @@
             </div>
             <div>
               <span class="text-sm font-extrabold text-ink-black block leading-none">مخازن برو</span>
-              <span class="text-[11px] font-mono text-ink-500">Odoo ERP Sync v1.1</span>
+              <span class="text-[11px] font-mono text-ink-500">Odoo ERP Sync v1.2</span>
             </div>
           </div>
           <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-ink-500 hover:bg-ink-100">
@@ -807,8 +798,8 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-ink-800 mb-1">كلمة المرور <span class="text-ink-500">*</span></label>
-            <input type="text" id="user-password-input" required placeholder="أدخل كلمة المرور" class="w-full bg-ink-50 border border-ink-200 rounded-lg px-3 py-2 text-sm font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            <label class="block text-xs font-bold text-ink-800 mb-1">طريقة الدخول</label>
+            <input type="hidden" id="user-password-input" /><p class="text-[11px] leading-relaxed text-ink-500 bg-ink-50 border border-ink-200 rounded-lg p-2.5">كلمة المرور تُنشأ من لوحة Supabase (Authentication ← Users) بإيميل <span class="font-mono" dir="ltr">username@makhazen.app</span></p>
           </div>
           <div>
             <label class="block text-xs font-bold text-ink-800 mb-1">نطاق الفرع المسموح</label>
@@ -881,7 +872,7 @@
       <form onsubmit="submitChangePassword(event)" class="p-5 space-y-4">
         <div>
           <label class="block text-xs font-bold text-ink-800 mb-1">كلمة المرور الجديدة</label>
-          <input type="password" id="new-own-password" required minlength="4" placeholder="أدخل كلمة مرور جديدة (4 أحرف على الأقل)" class="w-full bg-ink-50 border border-ink-200 rounded-lg px-3 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          <input type="password" id="new-own-password" required minlength="6" placeholder="أدخل كلمة مرور جديدة (6 أحرف على الأقل)" class="w-full bg-ink-50 border border-ink-200 rounded-lg px-3 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500" />
         </div>
         <div class="flex items-center justify-end gap-2">
           <button type="button" onclick="closeChangePasswordModal()" class="px-3.5 py-2 rounded-lg text-xs font-bold text-ink-600 hover:bg-ink-100">إلغاء</button>
@@ -909,11 +900,7 @@
       <div class="p-5 space-y-4 overflow-y-auto flex-1">
         <div class="bg-ink-50 border border-ink-200 rounded-lg p-3.5 text-xs text-ink-800 space-y-1">
           <p class="font-bold">خطوات التفعيل السريعة:</p>
-          <ol class="list-decimal list-inside space-y-1 text-ink-600">
-            <li>افتح <strong>SQL Editor</strong> في لوحة تحكم Supabase الخاصة بك.</li>
-            <li>اضغط <strong>نسخ كود SQL</strong> بالأسفل، الصقه في المحرر ثم اضغط <strong>Run</strong>.</li>
-            <li>ارجع هنا واضغط على زر <strong>تهيئة البيانات الأساسية في السحابة</strong> بالأسفل.</li>
-          </ol>
+          <ol class="list-decimal list-inside space-y-1 text-ink-600"><li>خد <strong>Backup</strong> من الجداول الحالية.</li><li>في <strong>Authentication ← Users</strong> أنشئ كل مستخدم بإيميل <span class="font-mono" dir="ltr">username@makhazen.app</span> مع Auto Confirm.</li><li>انسخ كود SQL وشغّله في <strong>SQL Editor</strong>.</li><li>عطّل <strong>Allow new users to sign up</strong> من إعدادات Auth.</li></ol>
         </div>
 
         <div class="relative">
@@ -921,90 +908,125 @@
             <i data-lucide="copy" class="w-3.5 h-3.5"></i>
             <span>نسخ كود SQL</span>
           </button>
-          <pre id="sql-script-block" dir="ltr" class="bg-ink-900 text-ink-100 text-xs p-4 pt-12 rounded-lg overflow-x-auto font-mono leading-relaxed select-all">-- 1. جدول الفروع والمخازن
-CREATE TABLE IF NOT EXISTS public.branches (
-  id text PRIMARY KEY,
-  name text NOT NULL,
-  odoo_code text NOT NULL,
-  operation_type text NOT NULL
-);
+          <pre id="sql-script-block" dir="ltr" class="bg-ink-900 text-ink-100 text-xs p-4 pt-12 rounded-lg overflow-x-auto font-mono leading-relaxed select-all">-- مخازن برو: ترحيل الأمان (Auth + RLS + RPC)
+-- قبل التشغيل: 1) خد Backup  2) أنشئ المستخدمين في Authentication &gt; Users
+-- بإيميل  username@makhazen.app  (مثال: admin@makhazen.app) مع Auto Confirm.
 
--- 2. جدول الأصناف
-CREATE TABLE IF NOT EXISTS public.products (
-  sku text PRIMARY KEY,
-  name text NOT NULL,
-  unit text NOT NULL DEFAULT 'حبة',
-  category text DEFAULT 'عام'
-);
+-- 1. إزالة كلمات المرور النصية من الجدول
+ALTER TABLE public.app_users DROP COLUMN IF EXISTS password;
 
--- 3. جدول أرصدة المخازن
-CREATE TABLE IF NOT EXISTS public.inventory (
-  id text PRIMARY KEY,
-  branch_id text NOT NULL REFERENCES public.branches(id) ON DELETE CASCADE,
-  sku text NOT NULL REFERENCES public.products(sku) ON DELETE CASCADE,
-  qty numeric NOT NULL DEFAULT 0
-);
+INSERT INTO public.app_users (id, username, full_name, branch_scope, is_active,
+  perm_create_transfer, perm_confirm_receipt, perm_view_inventory, perm_import_export, perm_manage_users)
+VALUES ('usr_admin', 'admin', 'مدير النظام العام', 'all', true, true, true, true, true, true)
+ON CONFLICT (id) DO NOTHING;
 
--- 4. جدول التحويلات المخزنية
-CREATE TABLE IF NOT EXISTS public.transfers (
-  id text PRIMARY KEY,
-  source_doc text,
-  from_branch text NOT NULL,
-  to_branch text NOT NULL,
-  status text NOT NULL DEFAULT 'pending',
-  items jsonb NOT NULL DEFAULT '[]'::jsonb,
-  notes text,
-  receiver_note text,
-  created_by text,
-  received_by text,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  received_at timestamptz
-);
+-- 2. دوال مساعدة (الهوية تُقرأ من إيميل الجلسة)
+CREATE OR REPLACE FUNCTION public.can(p text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT coalesce((SELECT CASE p
+    WHEN 'create'    THEN u.perm_create_transfer
+    WHEN 'receive'   THEN u.perm_confirm_receipt
+    WHEN 'inventory' THEN u.perm_view_inventory
+    WHEN 'import'    THEN u.perm_import_export
+    WHEN 'users'     THEN u.perm_manage_users END
+  FROM public.app_users u
+  WHERE u.is_active AND lower(u.username) || '@makhazen.app' = lower(auth.jwt() -&gt;&gt; 'email')), false)
+$$;
 
--- 5. جدول حسابات المستخدمين والصلاحيات
-CREATE TABLE IF NOT EXISTS public.app_users (
-  id text PRIMARY KEY,
-  username text UNIQUE NOT NULL,
-  password text NOT NULL,
-  full_name text NOT NULL,
-  branch_scope text NOT NULL DEFAULT 'all',
-  is_active boolean NOT NULL DEFAULT true,
-  perm_create_transfer boolean NOT NULL DEFAULT true,
-  perm_confirm_receipt boolean NOT NULL DEFAULT true,
-  perm_view_inventory boolean NOT NULL DEFAULT true,
-  perm_import_export boolean NOT NULL DEFAULT false,
-  perm_manage_users boolean NOT NULL DEFAULT false
-);
+CREATE OR REPLACE FUNCTION public.in_scope(b text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM public.app_users u
+    WHERE u.is_active AND lower(u.username) || '@makhazen.app' = lower(auth.jwt() -&gt;&gt; 'email')
+      AND (u.branch_scope = 'all' OR u.branch_scope = b))
+$$;
 
--- 6. تفعيل الصلاحيات الكاملة (RLS)
-ALTER TABLE public.branches ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.inventory ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.transfers ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.app_users ENABLE ROW LEVEL SECURITY;
+-- 3. سياسات RLS (استبدال السياسات المفتوحة)
+DO $$ DECLARE r record; BEGIN
+  FOR r IN SELECT policyname, tablename FROM pg_policies WHERE schemaname = 'public'
+           AND tablename IN ('branches','products','inventory','transfers','app_users') LOOP
+    EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', r.policyname, r.tablename);
+  END LOOP;
+END $$;
 
-DROP POLICY IF EXISTS "full_access_branches" ON public.branches;
-CREATE POLICY "full_access_branches" ON public.branches FOR ALL USING (true) WITH CHECK (true);
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon;
 
-DROP POLICY IF EXISTS "full_access_products" ON public.products;
-CREATE POLICY "full_access_products" ON public.products FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY branches_read  ON public.branches  FOR SELECT TO authenticated USING (public.in_scope(id) OR public.can('users') OR public.can('import') OR public.can('inventory'));
+CREATE POLICY branches_write ON public.branches  FOR ALL    TO authenticated USING (public.can('import')) WITH CHECK (public.can('import'));
+CREATE POLICY products_read  ON public.products  FOR SELECT TO authenticated USING (EXISTS (SELECT 1 FROM public.app_users u WHERE u.is_active AND lower(u.username) || '@makhazen.app' = lower(auth.jwt() -&gt;&gt; 'email')));
+CREATE POLICY products_write ON public.products  FOR ALL    TO authenticated USING (public.can('import')) WITH CHECK (public.can('import'));
+CREATE POLICY inventory_read  ON public.inventory FOR SELECT TO authenticated USING (public.in_scope(branch_id));
+CREATE POLICY inventory_write ON public.inventory FOR ALL    TO authenticated USING (public.can('import')) WITH CHECK (public.can('import'));
+CREATE POLICY transfers_read ON public.transfers FOR SELECT TO authenticated USING (public.in_scope(from_branch) OR public.in_scope(to_branch));
+-- لا توجد سياسة كتابة على transfers: الإنشاء والاستلام عبر الدوال أدناه فقط
+CREATE POLICY users_read  ON public.app_users FOR SELECT TO authenticated USING (public.can('users') OR lower(username) || '@makhazen.app' = lower(auth.jwt() -&gt;&gt; 'email'));
+CREATE POLICY users_write ON public.app_users FOR ALL    TO authenticated USING (public.can('users')) WITH CHECK (public.can('users'));
 
-DROP POLICY IF EXISTS "full_access_inventory" ON public.inventory;
-CREATE POLICY "full_access_inventory" ON public.inventory FOR ALL USING (true) WITH CHECK (true);
-
-DROP POLICY IF EXISTS "full_access_transfers" ON public.transfers;
-CREATE POLICY "full_access_transfers" ON public.transfers FOR ALL USING (true) WITH CHECK (true);
-
-DROP POLICY IF EXISTS "full_access_users" ON public.app_users;
-CREATE POLICY "full_access_users" ON public.app_users FOR ALL USING (true) WITH CHECK (true);
-
--- 7. تفعيل التحديث اللحظي (Realtime)
-DO $$
+-- 4. إنشاء تحويل (خصم الرصيد + التسجيل في خطوة واحدة)
+CREATE OR REPLACE FUNCTION public.create_transfer(p_source_doc text, p_from text, p_to text, p_items jsonb, p_notes text)
+RETURNS public.transfers LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE u public.app_users; it jsonb; pr public.products; q numeric; cur numeric;
+        clean jsonb := '[]'::jsonb; seq int; new_id text; rec public.transfers;
 BEGIN
-  ALTER PUBLICATION supabase_realtime ADD TABLE public.branches, public.products, public.inventory, public.transfers, public.app_users;
-EXCEPTION WHEN duplicate_object THEN
-  NULL;
-END $$;</pre>
+  SELECT * INTO u FROM public.app_users WHERE is_active AND lower(username) || '@makhazen.app' = lower(auth.jwt() -&gt;&gt; 'email');
+  IF u.id IS NULL OR NOT u.perm_create_transfer THEN RAISE EXCEPTION 'غير مصرّح لك بإنشاء تحويلات'; END IF;
+  IF u.branch_scope &lt;&gt; 'all' AND u.branch_scope &lt;&gt; p_from THEN RAISE EXCEPTION 'المخزن المصدر خارج نطاق فرعك'; END IF;
+  IF p_from = p_to THEN RAISE EXCEPTION 'المصدر والوجهة متطابقان'; END IF;
+  IF jsonb_typeof(p_items) &lt;&gt; 'array' OR jsonb_array_length(p_items) = 0 THEN RAISE EXCEPTION 'لا توجد أصناف'; END IF;
+
+  FOR it IN SELECT e FROM jsonb_array_elements(p_items) e ORDER BY e -&gt;&gt; 'sku' LOOP
+    q := (it -&gt;&gt; 'qty')::numeric;
+    IF q IS NULL OR q &lt;= 0 THEN RAISE EXCEPTION 'كمية غير صالحة'; END IF;
+    SELECT * INTO pr FROM public.products WHERE sku = it -&gt;&gt; 'sku';
+    IF pr.sku IS NULL THEN RAISE EXCEPTION 'صنف غير معروف: %', it -&gt;&gt; 'sku'; END IF;
+    SELECT qty INTO cur FROM public.inventory WHERE branch_id = p_from AND sku = pr.sku FOR UPDATE;
+    IF cur IS NULL OR cur &lt; q THEN RAISE EXCEPTION 'الرصيد غير كافٍ للصنف %', pr.sku; END IF;
+    UPDATE public.inventory SET qty = qty - q WHERE branch_id = p_from AND sku = pr.sku;
+    clean := clean || jsonb_build_object('sku', pr.sku, 'name', pr.name, 'unit', pr.unit, 'qty', q);
+  END LOOP;
+
+  PERFORM pg_advisory_xact_lock(7001);
+  SELECT coalesce(max(regexp_replace(id, '^.*-', '')::int), 0) + 1 INTO seq FROM public.transfers
+   WHERE id ~ ('^TR-' || extract(year FROM now())::int || '-[0-9]+$');
+  new_id := 'TR-' || extract(year FROM now())::int || '-' || lpad(seq::text, 3, '0');
+
+  INSERT INTO public.transfers (id, source_doc, from_branch, to_branch, status, items, notes, created_by)
+  VALUES (new_id, coalesce(nullif(p_source_doc, ''), new_id), p_from, p_to, 'pending', clean, coalesce(p_notes, ''), u.full_name)
+  RETURNING * INTO rec;
+  RETURN rec;
+END $$;
+
+-- 5. تأكيد/رفض الاستلام
+CREATE OR REPLACE FUNCTION public.receive_transfer(p_id text, p_status text, p_note text)
+RETURNS public.transfers LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE u public.app_users; t public.transfers; it jsonb; target text;
+BEGIN
+  SELECT * INTO u FROM public.app_users WHERE is_active AND lower(username) || '@makhazen.app' = lower(auth.jwt() -&gt;&gt; 'email');
+  IF u.id IS NULL OR NOT u.perm_confirm_receipt THEN RAISE EXCEPTION 'غير مصرّح لك بتأكيد الاستلام'; END IF;
+  IF p_status NOT IN ('completed', 'rejected') THEN RAISE EXCEPTION 'حالة غير صالحة'; END IF;
+  SELECT * INTO t FROM public.transfers WHERE id = p_id FOR UPDATE;
+  IF t.id IS NULL THEN RAISE EXCEPTION 'التحويل غير موجود'; END IF;
+  IF t.status &lt;&gt; 'pending' THEN RAISE EXCEPTION 'تم التعامل مع هذا التحويل من قبل'; END IF;
+  IF u.branch_scope &lt;&gt; 'all' AND u.branch_scope &lt;&gt; t.to_branch THEN RAISE EXCEPTION 'هذه الشحنة ليست لفرعك'; END IF;
+
+  target := CASE WHEN p_status = 'completed' THEN t.to_branch ELSE t.from_branch END;
+  FOR it IN SELECT e FROM jsonb_array_elements(t.items) e LOOP
+    INSERT INTO public.inventory (id, branch_id, sku, qty)
+    VALUES (target || '_' || (it -&gt;&gt; 'sku'), target, it -&gt;&gt; 'sku', (it -&gt;&gt; 'qty')::numeric)
+    ON CONFLICT (id) DO UPDATE SET qty = public.inventory.qty + EXCLUDED.qty;
+  END LOOP;
+
+  UPDATE public.transfers SET status = p_status, received_at = now(), received_by = u.full_name,
+    receiver_note = coalesce(nullif(p_note, ''), CASE WHEN p_status = 'rejected' THEN 'تم رفض الاستلام وإرجاع البضاعة' ELSE '' END)
+  WHERE id = p_id RETURNING * INTO t;
+  RETURN t;
+END $$;
+
+REVOKE ALL ON FUNCTION public.create_transfer(text, text, text, jsonb, text) FROM public, anon;
+REVOKE ALL ON FUNCTION public.receive_transfer(text, text, text) FROM public, anon;
+GRANT EXECUTE ON FUNCTION public.create_transfer(text, text, text, jsonb, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.receive_transfer(text, text, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.can(text), public.in_scope(text) TO authenticated;
+</pre>
         </div>
       </div>
 
@@ -1034,7 +1056,7 @@ END $$;</pre>
     const SUPABASE_ANON_KEY = 'sb_publishable_ySG3zx8wXg4LakDl-FfPdQ_upy9tY3s';
     const LOCAL_DATA_KEY = 'makhazen_pro_data_v1';
     const LOCAL_SESSION_KEY = 'makhazen_pro_session_v1';
-    const SHOW_DEMO_LOGIN = false; // true لإظهار بيانات الدخول التجريبية في شاشة الدخول
+    const AUTH_DOMAIN = '@makhazen.app'; // اسم المستخدم + هذا النطاق = إيميل الدخول في Supabase Auth
 
     let sb = null;
     try {
@@ -1057,7 +1079,6 @@ END $$;</pre>
       {
         id: 'usr_admin',
         username: 'admin',
-        password: '1234',
         full_name: 'مدير النظام العام',
         branch_scope: 'all',
         is_active: true,
@@ -1070,7 +1091,6 @@ END $$;</pre>
       {
         id: 'usr_hmd',
         username: 'hmd',
-        password: '1234',
         full_name: 'أمين مخزن الحمدانية',
         branch_scope: 'hamdaniyah',
         is_active: true,
@@ -1222,7 +1242,7 @@ END $$;</pre>
       };
       const icon = variant === 'error' ? 'alert-triangle' : 'check-circle-2';
       el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-lg border shadow-lg text-xs sm:text-sm font-bold transition-all duration-300 ${styles[variant] || styles.dark}`;
-      el.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 shrink-0"></i><span>${msg}</span>`;
+      el.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 shrink-0"></i><span>${esc(msg)}</span>`;
       container.appendChild(el);
       safeCreateIcons();
 
@@ -1378,8 +1398,7 @@ END $$;</pre>
         const bRes = await sb.from('branches').upsert(DEFAULT_BRANCHES, { onConflict: 'id' });
         if (bRes.error) throw bRes.error;
 
-        const uRes = await sb.from('app_users').upsert(DEFAULT_USERS, { onConflict: 'id' });
-        if (uRes.error) throw uRes.error;
+        
 
         const prodRows = DEFAULT_PRODUCTS.map(p => ({
           sku: p.sku,
@@ -1404,11 +1423,7 @@ END $$;</pre>
         const iRes = await sb.from('inventory').upsert(invRows, { onConflict: 'id' });
         if (iRes.error) throw iRes.error;
 
-        const existingTr = await sb.from('transfers').select('id').limit(1);
-        if (!existingTr.error && (!existingTr.data || existingTr.data.length === 0)) {
-          await sb.from('transfers').upsert(DEFAULT_TRANSFERS, { onConflict: 'id' });
-        }
-
+        
         await syncAllFromSupabase(false);
         closeSqlModal();
         showToast('تمت تهيئة الفروع والحسابات والأرصدة في السحابة بنجاح!', 'dark');
@@ -1431,11 +1446,7 @@ END $$;</pre>
     // =========================================================================
     // 5. AUTHENTICATION & SESSION MANAGEMENT
     // =========================================================================
-    function quickFillAdmin() {
-      document.getElementById('login-username').value = 'admin';
-      document.getElementById('login-password').value = '1234';
-    }
-
+    
     function toggleLoginPasswordVisibility() {
       const inp = document.getElementById('login-password');
       const icon = document.getElementById('login-eye-icon');
@@ -1449,25 +1460,24 @@ END $$;</pre>
       safeCreateIcons();
     }
 
-    function handleLoginSubmit(event) {
+    async function handleLoginSubmit(event) {
       event.preventDefault();
       const username = document.getElementById('login-username').value.trim().toLowerCase();
       const password = document.getElementById('login-password').value;
       const errBox = document.getElementById('login-error-box');
       const errText = document.getElementById('login-error-text');
+      const fail = m => { errText.textContent = m; errBox.classList.remove('hidden'); };
+      if (!sb) return fail('تعذّر الاتصال بالخادم. تحقق من الإنترنت وحدّث الصفحة');
 
-      const found = state.users.find(u => u.username.toLowerCase() === username && u.password === password);
-      if (!found) {
-        errText.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة';
-        errBox.classList.remove('hidden');
-        return;
-      }
-      if (!found.is_active) {
-        errText.textContent = 'هذا الحساب موقوف حالياً. تواصل مع مدير النظام.';
-        errBox.classList.remove('hidden');
-        return;
-      }
+      const { error } = await sb.auth.signInWithPassword({ email: username + AUTH_DOMAIN, password });
+      if (error) return fail('اسم المستخدم أو كلمة المرور غير صحيحة');
 
+      await syncAllFromSupabase(false);
+      const found = state.users.find(u => u.username.toLowerCase() === username);
+      if (!found || !found.is_active) {
+        await sb.auth.signOut();
+        return fail('هذا الحساب غير مفعّل. تواصل مع مدير النظام.');
+      }
       errBox.classList.add('hidden');
       establishUserSession(found);
       showToast(`مرحباً بك، ${found.full_name}`, 'dark');
@@ -1499,21 +1509,24 @@ END $$;</pre>
       renderAuthenticatedApp();
     }
 
-    function restoreSavedSession() {
+    async function restoreSavedSession() {
+      if (!sb) return false;
       try {
-        const raw = localStorage.getItem(LOCAL_SESSION_KEY);
-        if (!raw) return false;
-        const { userId } = JSON.parse(raw);
-        const user = state.users.find(u => u.id === userId && u.is_active);
-        if (user) {
-          establishUserSession(user);
-          return true;
-        }
-      } catch (e) {}
+        const { data } = await sb.auth.getSession();
+        const email = data?.session?.user?.email;
+        if (!email) return false;
+        await syncAllFromSupabase(false);
+        const user = state.users.find(u => (u.username.toLowerCase() + AUTH_DOMAIN) === email.toLowerCase() && u.is_active);
+        if (user) { establishUserSession(user); return true; }
+      } catch (e) { console.warn('Session restore failed:', e); }
       return false;
     }
 
     function logoutUser() {
+      try {
+        if (sb) { sb.auth.signOut(); if (state.realtimeSub) { sb.removeChannel(state.realtimeSub); state.realtimeSub = null; } }
+        localStorage.removeItem(LOCAL_DATA_KEY);
+      } catch (e) {}
       state.currentUser = null;
       state.builderLines = [];
       try {
@@ -1538,14 +1551,15 @@ END $$;</pre>
       e.preventDefault();
       if (!state.currentUser) return;
       const newPass = document.getElementById('new-own-password').value.trim();
-      if (newPass.length < 4) return;
+      if (newPass.length < 6) return;
 
-      state.currentUser.password = newPass;
+      
       const idx = state.users.findIndex(u => u.id === state.currentUser.id);
-      if (idx !== -1) state.users[idx].password = newPass;
+      
 
       if (state.cloudOnline && sb) {
-        await sb.from('app_users').update({ password: newPass }).eq('id', state.currentUser.id);
+        const { error: pwErr } = await sb.auth.updateUser({ password: newPass });
+        if (pwErr) { showToast('تعذّر تحديث كلمة المرور: ' + pwErr.message, 'error'); return; }
       }
       persistLocalState();
       closeChangePasswordModal();
@@ -1879,56 +1893,15 @@ END $$;</pre>
     async function _processReceiptCore(newStatus) {
       const tr = state.transfers.find(t => t.id === state.activeReceiptId);
       if (!tr || tr.status !== 'pending') return;
-
-      const receiverNote = document.getElementById('receipt-modal-note').value.trim();
-      const nowIso = new Date().toISOString();
-      const actorName = state.currentUser?.full_name || 'مستلم';
-
-      if (newStatus === 'completed') {
-        // Add stock to destination branch
-        for (const item of tr.items) {
-          const prod = state.products.find(p => p.sku === item.sku);
-          if (prod) {
-            const nextQty = Number(prod.stock[tr.to_branch] || 0) + Number(item.qty);
-            prod.stock[tr.to_branch] = nextQty;
-            await upsertCloudInventoryCell(tr.to_branch, item.sku, nextQty);
-          }
-        }
-      } else if (newStatus === 'rejected') {
-        // Return stock back to source branch
-        for (const item of tr.items) {
-          const prod = state.products.find(p => p.sku === item.sku);
-          if (prod) {
-            const restoredQty = Number(prod.stock[tr.from_branch] || 0) + Number(item.qty);
-            prod.stock[tr.from_branch] = restoredQty;
-            await upsertCloudInventoryCell(tr.from_branch, item.sku, restoredQty);
-          }
-        }
-      }
-
-      tr.status = newStatus;
-      tr.received_at = nowIso;
-      tr.received_by = actorName;
-      tr.receiver_note = receiverNote || (newStatus === 'rejected' ? 'تم رفض الاستلام وإرجاع البضاعة' : '');
-
-      if (state.cloudOnline && sb) {
-        await sb.from('transfers').update({
-          status: newStatus,
-          received_at: nowIso,
-          received_by: actorName,
-          receiver_note: tr.receiver_note
-        }).eq('id', tr.id);
-      }
-
-      persistLocalState();
+      if (!sb) { showToast('لا يوجد اتصال بالخادم', 'error'); return; }
+      const note = document.getElementById('receipt-modal-note').value.trim();
+      const { error } = await sb.rpc('receive_transfer', { p_id: tr.id, p_status: newStatus, p_note: note });
+      if (error) { showToast(error.message, 'error'); await syncAllFromSupabase(false); return; }
       closeReceiptModal();
-      renderAuthenticatedApp();
-      showToast(
-        newStatus === 'completed'
-          ? `تم تأكيد استلام ${tr.id} وإضافة الكميات لرصيد ${getBranchById(tr.to_branch).name}`
-          : `تم رفض ${tr.id} وإعادة الأرصدة إلى ${getBranchById(tr.from_branch).name}`,
-        'dark'
-      );
+      await syncAllFromSupabase(false);
+      showToast(newStatus === 'completed'
+        ? `تم تأكيد استلام ${tr.id} وإضافة الكميات لرصيد ${getBranchById(tr.to_branch).name}`
+        : `تم رفض ${tr.id} وإعادة الأرصدة إلى ${getBranchById(tr.from_branch).name}`, 'dark');
     }
 
     // =========================================================================
@@ -2154,84 +2127,31 @@ END $$;</pre>
 
     async function submitTransferOrder() {
       if (state.isSubmittingTransfer) return;
-
       const srcId = document.getElementById('builder-source-branch').value;
       const dstId = document.getElementById('builder-dest-branch').value;
       const sourceDoc = document.getElementById('builder-source-doc').value.trim();
       const notes = document.getElementById('builder-notes').value.trim();
-
-      if (srcId === dstId) {
-        showToast('لا يمكن التحويل إلى نفس المخزن المصدري', 'error');
-        return;
-      }
-      if (state.builderLines.length === 0) {
-        showToast('أضف صنفاً واحداً على الأقل لإرسال التحويل', 'error');
-        return;
-      }
-
-      // Strict final stock validation
-      for (const line of state.builderLines) {
-        const prod = state.products.find(p => p.sku === line.sku);
-        const avail = prod ? Number(prod.stock[srcId] || 0) : 0;
-        if (line.qty > avail) {
-          showToast(`الرصيد المتاح للصنف (${line.name}) غير كافٍ`, 'error');
-          return;
-        }
-      }
+      if (!sb) { showToast('لا يوجد اتصال بالخادم', 'error'); return; }
+      if (srcId === dstId) { showToast('لا يمكن التحويل إلى نفس المخزن المصدري', 'error'); return; }
+      if (state.builderLines.length === 0) { showToast('أضف صنفاً واحداً على الأقل لإرسال التحويل', 'error'); return; }
 
       state.isSubmittingTransfer = true;
-      const deducted = [];
       const btn = document.getElementById('builder-submit-btn');
       btn.disabled = true;
-
       try {
-        const newId = generateNextTransferId();
-        const nowIso = new Date().toISOString();
-
-        // Deduct from source branch (enters 'pending' in-transit state)
-        for (const line of state.builderLines) {
-          const prod = state.products.find(p => p.sku === line.sku);
-          if (prod) {
-            const nextQty = Number(prod.stock[srcId]) - Number(line.qty);
-            prod.stock[srcId] = nextQty;
-            deducted.push({ sku: line.sku, qty: Number(line.qty) });
-            await upsertCloudInventoryCell(srcId, line.sku, nextQty);
-          }
-        }
-
-        const record = {
-          id: newId,
-          source_doc: sourceDoc || newId,
-          from_branch: srcId,
-          to_branch: dstId,
-          status: 'pending',
-          items: structuredClone(state.builderLines),
-          notes: notes,
-          receiver_note: '',
-          created_by: state.currentUser?.full_name || 'النظام',
-          received_by: null,
-          created_at: nowIso,
-          received_at: null
-        };
-
-        if (state.cloudOnline && sb) {
-          const { error } = await sb.from('transfers').insert(record);
-          if (error) throw error;
-        }
-
-        state.transfers.push(record);
+        const { data, error } = await sb.rpc('create_transfer', {
+          p_source_doc: sourceDoc, p_from: srcId, p_to: dstId, p_notes: notes,
+          p_items: state.builderLines.map(l => ({ sku: l.sku, qty: Number(l.qty) }))
+        });
+        if (error) throw error;
         resetTransferBuilder();
-        persistLocalState();
+        await syncAllFromSupabase(false);
         switchTab('transfers');
-        showToast(`تم إرسال التحويل ${newId} إلى ${getBranchById(dstId).name} بانتظار تأكيد الاستلام`, 'dark');
+        showToast(`تم إرسال التحويل ${data.id} إلى ${getBranchById(dstId).name} بانتظار تأكيد الاستلام`, 'dark');
       } catch (err) {
         console.error('Submit transfer error:', err);
-        for (const d of deducted) {
-          const p = state.products.find(x => x.sku === d.sku);
-          if (p) { p.stock[srcId] = Number(p.stock[srcId] || 0) + d.qty; try { await upsertCloudInventoryCell(srcId, d.sku, p.stock[srcId]); } catch (_) {} }
-        }
-        persistLocalState();
-        showToast('حدث خطأ أثناء إرسال التحويل: ' + (err.message || ''), 'error');
+        showToast('تعذّر إرسال التحويل: ' + (err.message || ''), 'error');
+        await syncAllFromSupabase(false);
       } finally {
         state.isSubmittingTransfer = false;
         btn.disabled = false;
@@ -2593,7 +2513,7 @@ END $$;</pre>
       document.getElementById('user-fullname-input').value = existing ? existing.full_name : '';
       document.getElementById('user-username-input').value = existing ? existing.username : '';
       document.getElementById('user-username-input').disabled = existing?.username === 'admin';
-      document.getElementById('user-password-input').value = existing ? existing.password : '';
+      
       document.getElementById('user-branch-scope-input').value = existing ? existing.branch_scope : 'hamdaniyah';
 
       document.getElementById('perm-create-transfer').checked = existing ? existing.perm_create_transfer : true;
@@ -2631,9 +2551,10 @@ END $$;</pre>
       const editId = document.getElementById('edit-user-id').value;
       const fullName = document.getElementById('user-fullname-input').value.trim();
       const username = document.getElementById('user-username-input').value.trim().toLowerCase();
-      const password = document.getElementById('user-password-input').value.trim();
+      
       const scope = document.getElementById('user-branch-scope-input').value;
 
+      if (!/^[a-z0-9_.-]+$/.test(username)) { showToast('اسم المستخدم: حروف إنجليزية وأرقام و _ . - فقط', 'error'); return; }
       const duplicate = state.users.find(u => u.username.toLowerCase() === username && u.id !== editId);
       if (duplicate) {
         showToast('اسم المستخدم مستخدم بالفعل لحساب آخر', 'error');
@@ -2643,7 +2564,6 @@ END $$;</pre>
       const payload = {
         id: editId || `usr_${Date.now()}`,
         username,
-        password,
         full_name: fullName,
         branch_scope: username === 'admin' ? 'all' : scope,
         is_active: true,
@@ -2665,7 +2585,8 @@ END $$;</pre>
       }
 
       if (state.cloudOnline && sb) {
-        await sb.from('app_users').upsert(payload, { onConflict: 'id' });
+        const { error: uErr } = await sb.from('app_users').upsert(payload, { onConflict: 'id' });
+        if (uErr) { showToast('لم يتم الحفظ: ' + uErr.message, 'error'); await syncAllFromSupabase(false); return; }
       }
 
       persistLocalState();
@@ -2681,7 +2602,8 @@ END $$;</pre>
       u.is_active = !u.is_active;
 
       if (state.cloudOnline && sb) {
-        await sb.from('app_users').update({ is_active: u.is_active }).eq('id', u.id);
+        const { error: tErr } = await sb.from('app_users').update({ is_active: u.is_active }).eq('id', u.id);
+        if (tErr) { showToast('لم يتم التعديل: ' + tErr.message, 'error'); await syncAllFromSupabase(false); return; }
       }
       persistLocalState();
       renderUsersTab();
@@ -2695,7 +2617,8 @@ END $$;</pre>
       state.users = state.users.filter(x => x.id !== userId);
 
       if (state.cloudOnline && sb) {
-        await sb.from('app_users').delete().eq('id', userId);
+        const { error: dErr } = await sb.from('app_users').delete().eq('id', userId);
+        if (dErr) { showToast('لم يتم الحذف: ' + dErr.message, 'error'); await syncAllFromSupabase(false); return; }
       }
       persistLocalState();
       renderUsersTab();
@@ -2860,15 +2783,14 @@ END $$;</pre>
     window.addEventListener('unhandledrejection', e => console.error('Unhandled:', e.reason));
 
     window.addEventListener('DOMContentLoaded', async () => {
-      if (SHOW_DEMO_LOGIN) document.getElementById('demo-login-box').classList.remove('hidden');
+      
       ['receipt-modal', 'voucher-modal', 'sql-modal', 'password-modal'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('mousedown', e => { if (e.target === el) el.classList.add('hidden'); });
       });
       loadLocalState();
       safeCreateIcons();
-      restoreSavedSession();
-      await syncAllFromSupabase(false);
+      if (!(await restoreSavedSession())) await syncAllFromSupabase(false);
     });
   </script>
 </body>
