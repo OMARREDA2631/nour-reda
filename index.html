@@ -912,6 +912,38 @@
 -- قبل التشغيل: 1) خد Backup  2) أنشئ المستخدمين في Authentication &gt; Users
 -- بإيميل  username@makhazen.app  (مثال: admin@makhazen.app) مع Auto Confirm.
 
+-- 0. إنشاء الجداول لو مش موجودة (آمن للتشغيل أكتر من مرة)
+CREATE TABLE IF NOT EXISTS public.branches (
+  id text PRIMARY KEY, name text NOT NULL, odoo_code text NOT NULL, operation_type text NOT NULL);
+CREATE TABLE IF NOT EXISTS public.products (
+  sku text PRIMARY KEY, name text NOT NULL, unit text NOT NULL DEFAULT 'حبة', category text DEFAULT 'عام');
+CREATE TABLE IF NOT EXISTS public.inventory (
+  id text PRIMARY KEY,
+  branch_id text NOT NULL REFERENCES public.branches(id) ON DELETE CASCADE,
+  sku text NOT NULL REFERENCES public.products(sku) ON DELETE CASCADE,
+  qty numeric NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS public.transfers (
+  id text PRIMARY KEY, source_doc text, from_branch text NOT NULL, to_branch text NOT NULL,
+  status text NOT NULL DEFAULT 'pending', items jsonb NOT NULL DEFAULT '[]'::jsonb,
+  notes text, receiver_note text, created_by text, received_by text,
+  created_at timestamptz NOT NULL DEFAULT now(), received_at timestamptz);
+CREATE TABLE IF NOT EXISTS public.app_users (
+  id text PRIMARY KEY, username text UNIQUE NOT NULL, full_name text NOT NULL,
+  branch_scope text NOT NULL DEFAULT 'all', is_active boolean NOT NULL DEFAULT true,
+  perm_create_transfer boolean NOT NULL DEFAULT true, perm_confirm_receipt boolean NOT NULL DEFAULT true,
+  perm_view_inventory boolean NOT NULL DEFAULT true, perm_import_export boolean NOT NULL DEFAULT false,
+  perm_manage_users boolean NOT NULL DEFAULT false);
+
+ALTER TABLE public.branches  ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.products  ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.inventory ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.transfers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.app_users ENABLE ROW LEVEL SECURITY;
+
+DO $$ BEGIN
+  ALTER PUBLICATION supabase_realtime ADD TABLE public.products, public.inventory, public.transfers, public.app_users;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
 -- 1. إزالة كلمات المرور النصية من الجدول
 ALTER TABLE public.app_users DROP COLUMN IF EXISTS password;
 
