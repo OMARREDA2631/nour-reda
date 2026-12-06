@@ -2,161 +2,145 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>مخازن برو v1.0 | نظام التحويلات المخزنية وربط Odoo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>مخازن برو v1.1 | نظام التحويلات المخزنية وربط Odoo</title>
 
   <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 
   <!-- Google Fonts: Cairo -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
 
   <!-- Supabase JS v2 -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 
   <!-- SheetJS (xlsx) -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/lucide@0.462.0/dist/umd/lucide.min.js"></script>
 
   <script>
     tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Cairo"', 'sans-serif'],
-          },
-          colors: {
-            mono: {
-              black: '#09090B',
-              900: '#18181B',
-              800: '#27272A',
-              700: '#3F3F46',
-              600: '#52525B',
-              500: '#71717A',
-              400: '#A1A1AA',
-              300: '#D4D4D8',
-              200: '#E4E4E7',
-              100: '#F4F4F5',
-              50: '#FAFAFA',
-              white: '#FFFFFF',
-            }
-          }
+      theme: { extend: {
+        fontFamily: { sans: ['"IBM Plex Sans Arabic"', 'sans-serif'], mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'] },
+        colors: {
+          ink: { black:'#0C141B', 900:'#17212B', 800:'#26323E', 700:'#384654', 600:'#4D5C6D', 500:'#687889', 400:'#93A1B0', 300:'#C2CCD6', 200:'#DCE3EA', 100:'#EBEFF3', 50:'#F5F7F9' },
+          brand: { 50:'#EAF4F8', 100:'#D2E8F0', 200:'#A9D2E1', 300:'#79B6CF', 400:'#4F9BBB', 500:'#217FA6', 600:'#0B5C80', 700:'#094A69', 800:'#083B54', 900:'#072E42', 950:'#041F2D' }
         }
-      }
+      } }
     };
   </script>
 
   <style>
-    body {
-      background-color: #FAFAFA;
-      color: #09090B;
-      font-family: 'Cairo', sans-serif;
-    }
-
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #F4F4F5;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #D4D4D8;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #71717A;
-    }
-
+    :root { --accent: #5BB6D6; }
+    body { background:#EDF1F5; color:#0C141B; font-family:'IBM Plex Sans Arabic',sans-serif; font-variant-numeric: tabular-nums; }
+    #login-screen, #app-shell { background:#EDF1F5; }
+    ::-webkit-scrollbar { width:6px; height:6px; }
+    ::-webkit-scrollbar-track { background:#EBEFF3; }
+    ::-webkit-scrollbar-thumb { background:#C2CCD6; border-radius:9999px; }
+    ::-webkit-scrollbar-thumb:hover { background:#687889; }
+    :focus-visible { outline:2px solid #0B5C80; outline-offset:2px; }
+    .nav-item { color:#C4DEE7; }
+    .nav-item:hover { background:rgba(255,255,255,.08); }
+    .nav-item.nav-active { background:rgba(255,255,255,.12); color:#fff; box-shadow:inset -3px 0 0 var(--accent); }
+    .trk { display:flex; align-items:center; gap:6px; font-size:11px; font-weight:600; color:#687889; margin:4px 0 10px; }
+    .trk i { width:9px; height:9px; border-radius:9999px; background:#C2CCD6; flex:none; }
+    .trk i.on { background:#0B5C80; }
+    .trk i.now { background:#F59E0B; box-shadow:0 0 0 3px #FEF3C7; }
+    .trk s { flex:1; height:2px; min-width:10px; background:#DCE3EA; text-decoration:none; }
+    .trk s.on { background:#0B5C80; }
+    .bn-item { display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 2px; font-size:10.5px; font-weight:700; color:#687889; }
+    .bn-item.on { color:#0B5C80; box-shadow:inset 0 2px 0 #0B5C80; }
+    @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
     @media print {
-      body * {
-        visibility: hidden;
-      }
-      #print-voucher-area, #print-voucher-area * {
-        visibility: visible;
-      }
-      #print-voucher-area {
-        position: fixed;
-        inset: 0;
-        background: #FFFFFF !important;
-        padding: 24px !important;
-        z-index: 9999;
-      }
-      .no-print {
-        display: none !important;
-      }
+      * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+      body * { visibility:hidden; }
+      #print-voucher-area, #print-voucher-area * { visibility:visible; }
+      #print-voucher-area { position:fixed; inset:0; background:#FFFFFF !important; padding:24px !important; z-index:9999; }
+      .no-print { display:none !important; }
     }
   </style>
 </head>
-<body class="min-h-screen antialiased selection:bg-mono-black selection:text-white">
+<body class="min-h-screen antialiased selection:bg-brand-600 selection:text-white">
 
   <!-- Global Toast Container -->
-  <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+  <div id="toast-container" class="fixed bottom-20 lg:bottom-5 left-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
 
   <!-- ===================================================================== -->
   <!-- 1. LOGIN VIEW (شاشة تسجيل الدخول)                                     -->
   <!-- ===================================================================== -->
-  <div id="login-screen" class="min-h-screen bg-mono-50 flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-white border border-mono-200 rounded-2xl shadow-sm overflow-hidden">
-      <div class="p-7 sm:p-8">
+  <div id="login-screen" class="min-h-screen bg-ink-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-md md:max-w-4xl grid md:grid-cols-5 bg-white border border-ink-200 rounded-3xl shadow-xl overflow-hidden">
+      <aside class="hidden md:flex md:col-span-2 bg-brand-900 text-white p-8 flex-col justify-between">
+        <div>
+          <div class="w-11 h-11 rounded-lg bg-brand-500 flex items-center justify-center"><i data-lucide="boxes" class="w-6 h-6"></i></div>
+          <h2 class="mt-6 text-2xl font-bold leading-snug">كل شحنة بين الفروع، من الصرف حتى الاستلام</h2>
+          <p class="mt-3 text-sm text-brand-200 leading-relaxed">تابع التحويلات، أكّد الاستلام فعليًا، وصدّر الحركات جاهزة لأودو.</p>
+        </div>
+        <ul class="space-y-2 text-sm text-brand-100">
+          <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-300"></i>رصيد لحظي لكل الفروع</li>
+          <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-300"></i>صلاحيات حسب الفرع والدور</li>
+          <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-300"></i>تصدير Excel بصيغة Odoo</li>
+        </ul>
+      </aside>
+      <div class="md:col-span-3 p-7 sm:p-10 self-center">
         <!-- Brand Header -->
         <div class="flex items-center justify-between mb-6">
           <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-xl bg-mono-black text-white flex items-center justify-center">
+            <div class="w-11 h-11 rounded-lg bg-brand-600 text-white flex items-center justify-center">
               <i data-lucide="boxes" class="w-6 h-6"></i>
             </div>
             <div>
-              <h1 class="text-lg font-extrabold text-mono-black tracking-tight">مخازن برو <span class="text-xs font-mono font-semibold text-mono-500">v1.0</span></h1>
-              <p class="text-xs text-mono-500">نظام التحويلات المخزنية وربط Odoo ERP</p>
+              <h1 class="text-lg font-extrabold text-ink-black tracking-tight">مخازن برو <span class="text-xs font-mono font-semibold text-ink-500">v1.1</span></h1>
+              <p class="text-xs text-ink-500">نظام التحويلات المخزنية وربط Odoo ERP</p>
             </div>
           </div>
-          <span id="login-cloud-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-mono-100 text-mono-600 border border-mono-200">
-            <span class="w-1.5 h-1.5 rounded-full bg-mono-500"></span>
+          <span id="login-cloud-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-ink-100 text-ink-600 border border-ink-200">
+            <span class="w-1.5 h-1.5 rounded-full bg-ink-500"></span>
             <span>جاري الفحص</span>
           </span>
         </div>
 
         <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-4">
           <div>
-            <label class="block text-xs font-bold text-mono-800 mb-1.5">اسم المستخدم (Username)</label>
+            <label class="block text-xs font-bold text-ink-800 mb-1.5">اسم المستخدم (Username)</label>
             <div class="relative">
-              <i data-lucide="user" class="w-4 h-4 text-mono-400 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
-              <input type="text" id="login-username" required autocomplete="username" placeholder="أدخل اسم المستخدم" class="w-full bg-mono-50 border border-mono-200 rounded-xl pr-10 pl-3.5 py-2.5 text-sm font-semibold text-mono-black focus:bg-white focus:outline-none focus:ring-2 focus:ring-mono-black transition" />
+              <i data-lucide="user" class="w-4 h-4 text-ink-400 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="login-username" required autocomplete="username" placeholder="أدخل اسم المستخدم" class="w-full bg-ink-50 border border-ink-200 rounded-lg pr-10 pl-3.5 py-2.5 text-sm font-semibold text-ink-black focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition" />
             </div>
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-mono-800 mb-1.5">كلمة المرور (Password)</label>
+            <label class="block text-xs font-bold text-ink-800 mb-1.5">كلمة المرور (Password)</label>
             <div class="relative">
-              <i data-lucide="lock" class="w-4 h-4 text-mono-400 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
-              <input type="password" id="login-password" required autocomplete="current-password" placeholder="••••••••" class="w-full bg-mono-50 border border-mono-200 rounded-xl pr-10 pl-10 py-2.5 text-sm font-semibold text-mono-black focus:bg-white focus:outline-none focus:ring-2 focus:ring-mono-black transition" />
-              <button type="button" onclick="toggleLoginPasswordVisibility()" class="absolute left-3 top-1/2 -translate-y-1/2 text-mono-400 hover:text-mono-black p-1" title="إظهار / إخفاء كلمة المرور">
+              <i data-lucide="lock" class="w-4 h-4 text-ink-400 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="password" id="login-password" required autocomplete="current-password" placeholder="••••••••" class="w-full bg-ink-50 border border-ink-200 rounded-lg pr-10 pl-10 py-2.5 text-sm font-semibold text-ink-black focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition" />
+              <button type="button" onclick="toggleLoginPasswordVisibility()" class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-black p-1" title="إظهار / إخفاء كلمة المرور">
                 <i data-lucide="eye" id="login-eye-icon" class="w-4 h-4"></i>
               </button>
             </div>
           </div>
 
-          <div id="login-error-box" class="hidden bg-mono-100 border border-mono-300 text-mono-900 text-xs font-bold px-3.5 py-2.5 rounded-xl flex items-center gap-2">
+          <div id="login-error-box" class="hidden bg-ink-100 border border-ink-300 text-ink-900 text-xs font-bold px-3.5 py-2.5 rounded-lg flex items-center gap-2">
             <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
             <span id="login-error-text">بيانات الدخول غير صحيحة</span>
           </div>
 
-          <button type="submit" class="w-full bg-mono-black hover:bg-mono-800 text-white font-bold text-sm py-3 rounded-xl transition flex items-center justify-center gap-2">
+          <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm py-3 rounded-lg transition flex items-center justify-center gap-2">
             <span>تسجيل الدخول للنظام</span>
             <i data-lucide="arrow-left" class="w-4 h-4"></i>
           </button>
         </form>
 
         <!-- Default Admin Quick Fill -->
-        <div class="mt-6 pt-5 border-t border-mono-200 flex items-center justify-between gap-2">
-          <div class="text-xs text-mono-500">
-            حساب الإدارة الافتراضي: <span class="font-mono font-bold text-mono-800">admin / 1234</span>
+        <div id="demo-login-box" class="hidden mt-6 pt-5 border-t border-ink-200 flex items-center justify-between gap-2">
+          <div class="text-xs text-ink-500">
+            حساب الإدارة الافتراضي: <span class="font-mono font-bold text-ink-800">admin / 1234</span>
           </div>
-          <button type="button" onclick="quickFillAdmin()" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-mono-100 hover:bg-mono-200 text-mono-900 border border-mono-200 transition">
+          <button type="button" onclick="quickFillAdmin()" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-ink-100 hover:bg-ink-200 text-ink-900 border border-ink-200 transition">
             تعبئة سريعة
           </button>
         </div>
@@ -167,33 +151,121 @@
   <!-- ===================================================================== -->
   <!-- 2. MAIN APPLICATION SHELL (الواجهة الرئيسية بعد تسجيل الدخول)        -->
   <!-- ===================================================================== -->
-  <div id="app-shell" class="hidden min-h-screen flex bg-mono-50">
+  <div id="app-shell" class="hidden min-h-screen flex bg-ink-50">
 
     <!-- Mobile Sidebar Backdrop -->
     <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="hidden fixed inset-0 z-30 bg-black/40 lg:hidden"></div>
 
-    <!-- Fixed Monochrome Sidebar -->
-    <aside id="app-sidebar" class="fixed lg:sticky top-0 right-0 z-40 h-screen w-72 bg-white border-l border-mono-200 flex flex-col justify-between transition-transform duration-200 translate-x-full lg:translate-x-0 shrink-0">
+    <nav id="bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-ink-200 grid grid-flow-col auto-cols-fr no-print" style="padding-bottom:env(safe-area-inset-bottom,0px)">
+      <button id="bn-transfers" data-tab="transfers" onclick="switchTab('transfers')" class="bn-item"><i data-lucide="arrow-left-right" class="w-5 h-5"></i><span>التحويلات</span></button>
+      <button id="bn-new-transfer" data-tab="new-transfer" onclick="switchTab('new-transfer')" class="bn-item"><i data-lucide="plus-square" class="w-5 h-5"></i><span>تحويل جديد</span></button>
+      <button id="bn-inventory" data-tab="inventory" onclick="switchTab('inventory')" class="bn-item"><i data-lucide="package" class="w-5 h-5"></i><span>الأرصدة</span></button>
+      <button id="bn-odoo-sync" data-tab="odoo-sync" onclick="switchTab('odoo-sync')" class="bn-item"><i data-lucide="file-spreadsheet" class="w-5 h-5"></i><span>Odoo</span></button>
+      <button id="bn-users" data-tab="users" onclick="switchTab('users')" class="bn-item"><i data-lucide="shield-check" class="w-5 h-5"></i><span>الحسابات</span></button>
+    </nav>
+
+    <!-- Sidebar -->
+    </aside>
+      <div class="md:col-span-3 p-7 sm:p-10 self-center">
+        <!-- Brand Header -->
+        <div class="flex items-center justify-between mb-6">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-lg bg-brand-600 text-white flex items-center justify-center">
+              <i data-lucide="boxes" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h1 class="text-lg font-extrabold text-ink-black tracking-tight">مخازن برو <span class="text-xs font-mono font-semibold text-ink-500">v1.1</span></h1>
+              <p class="text-xs text-ink-500">نظام التحويلات المخزنية وربط Odoo ERP</p>
+            </div>
+          </div>
+          <span id="login-cloud-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-ink-100 text-ink-600 border border-ink-200">
+            <span class="w-1.5 h-1.5 rounded-full bg-ink-500"></span>
+            <span>جاري الفحص</span>
+          </span>
+        </div>
+
+        <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-ink-800 mb-1.5">اسم المستخدم (Username)</label>
+            <div class="relative">
+              <i data-lucide="user" class="w-4 h-4 text-ink-400 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="login-username" required autocomplete="username" placeholder="أدخل اسم المستخدم" class="w-full bg-ink-50 border border-ink-200 rounded-lg pr-10 pl-3.5 py-2.5 text-sm font-semibold text-ink-black focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-ink-800 mb-1.5">كلمة المرور (Password)</label>
+            <div class="relative">
+              <i data-lucide="lock" class="w-4 h-4 text-ink-400 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="password" id="login-password" required autocomplete="current-password" placeholder="••••••••" class="w-full bg-ink-50 border border-ink-200 rounded-lg pr-10 pl-10 py-2.5 text-sm font-semibold text-ink-black focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition" />
+              <button type="button" onclick="toggleLoginPasswordVisibility()" class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-black p-1" title="إظهار / إخفاء كلمة المرور">
+                <i data-lucide="eye" id="login-eye-icon" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="login-error-box" class="hidden bg-ink-100 border border-ink-300 text-ink-900 text-xs font-bold px-3.5 py-2.5 rounded-lg flex items-center gap-2">
+            <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+            <span id="login-error-text">بيانات الدخول غير صحيحة</span>
+          </div>
+
+          <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm py-3 rounded-lg transition flex items-center justify-center gap-2">
+            <span>تسجيل الدخول للنظام</span>
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          </button>
+        </form>
+
+        <!-- Default Admin Quick Fill -->
+        <div id="demo-login-box" class="hidden mt-6 pt-5 border-t border-ink-200 flex items-center justify-between gap-2">
+          <div class="text-xs text-ink-500">
+            حساب الإدارة الافتراضي: <span class="font-mono font-bold text-ink-800">admin / 1234</span>
+          </div>
+          <button type="button" onclick="quickFillAdmin()" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-ink-100 hover:bg-ink-200 text-ink-900 border border-ink-200 transition">
+            تعبئة سريعة
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. MAIN APPLICATION SHELL (الواجهة الرئيسية بعد تسجيل الدخول)        -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex bg-ink-50">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="hidden fixed inset-0 z-30 bg-black/40 lg:hidden"></div>
+
+    <nav id="bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-ink-200 grid grid-flow-col auto-cols-fr no-print" style="padding-bottom:env(safe-area-inset-bottom,0px)">
+      <button id="bn-transfers" data-tab="transfers" onclick="switchTab('transfers')" class="bn-item"><i data-lucide="arrow-left-right" class="w-5 h-5"></i><span>التحويلات</span></button>
+      <button id="bn-new-transfer" data-tab="new-transfer" onclick="switchTab('new-transfer')" class="bn-item"><i data-lucide="plus-square" class="w-5 h-5"></i><span>تحويل جديد</span></button>
+      <button id="bn-inventory" data-tab="inventory" onclick="switchTab('inventory')" class="bn-item"><i data-lucide="package" class="w-5 h-5"></i><span>الأرصدة</span></button>
+      <button id="bn-odoo-sync" data-tab="odoo-sync" onclick="switchTab('odoo-sync')" class="bn-item"><i data-lucide="file-spreadsheet" class="w-5 h-5"></i><span>Odoo</span></button>
+      <button id="bn-users" data-tab="users" onclick="switchTab('users')" class="bn-item"><i data-lucide="shield-check" class="w-5 h-5"></i><span>الحسابات</span></button>
+    </nav>
+
+    <!-- Sidebar -->
+    <aside id="app-sidebar" class="fixed lg:sticky top-0 right-0 z-40 h-screen w-72 bg-white border-l border-ink-200 flex flex-col justify-between transition-transform duration-200 translate-x-full lg:translate-x-0 shrink-0">
       <div>
         <!-- Sidebar Brand -->
-        <div class="h-16 px-5 border-b border-mono-200 flex items-center justify-between">
+        <div class="h-16 px-5 border-b border-ink-200 flex items-center justify-between">
           <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-mono-black text-white flex items-center justify-center">
+            <div class="w-9 h-9 rounded-lg bg-brand-600 text-white flex items-center justify-center">
               <i data-lucide="boxes" class="w-5 h-5"></i>
             </div>
             <div>
-              <span class="text-sm font-extrabold text-mono-black block leading-none">مخازن برو</span>
-              <span class="text-[11px] font-mono text-mono-500">Odoo ERP Sync v1.0</span>
+              <span class="text-sm font-extrabold text-ink-black block leading-none">مخازن برو</span>
+              <span class="text-[11px] font-mono text-ink-500">Odoo ERP Sync v1.1</span>
             </div>
           </div>
-          <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-mono-500 hover:bg-mono-100">
+          <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-ink-500 hover:bg-ink-100">
             <i data-lucide="x" class="w-5 h-5"></i>
           </button>
         </div>
 
         <!-- Active Scope / Branch Switcher -->
-        <div class="p-4 border-b border-mono-200 bg-mono-50/70">
-          <label class="block text-[11px] font-bold text-mono-500 mb-1.5">نطاق العمل / الفرع النشط</label>
+        <div class="p-4 border-b border-ink-200 bg-ink-50/70">
+          <label class="block text-[11px] font-bold text-ink-500 mb-1.5">نطاق العمل / الفرع النشط</label>
           <div id="scope-selector-wrapper">
             <!-- Populated dynamically: select for 'all' scope users, locked badge for branch-specific users -->
           </div>
@@ -201,30 +273,30 @@
 
         <!-- Navigation Menu -->
         <nav class="p-3 space-y-1 text-sm font-semibold">
-          <button onclick="switchTab('transfers')" id="nav-transfers" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition">
+          <button onclick="switchTab('transfers')" id="nav-transfers" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg transition">
             <span class="flex items-center gap-2.5">
               <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
               <span>التحويلات والاستلام</span>
             </span>
-            <span id="sidebar-pending-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-mono-black text-white">0</span>
+            <span id="sidebar-pending-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-brand-600 text-white">0</span>
           </button>
 
-          <button onclick="switchTab('new-transfer')" id="nav-new-transfer" class="nav-item w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition">
+          <button onclick="switchTab('new-transfer')" id="nav-new-transfer" class="nav-item w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg transition">
             <i data-lucide="plus-square" class="w-4 h-4"></i>
             <span>إنشاء تحويل جديد</span>
           </button>
 
-          <button onclick="switchTab('inventory')" id="nav-inventory" class="nav-item w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition">
+          <button onclick="switchTab('inventory')" id="nav-inventory" class="nav-item w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg transition">
             <i data-lucide="package" class="w-4 h-4"></i>
             <span>أرصدة المخازن</span>
           </button>
 
-          <button onclick="switchTab('odoo-sync')" id="nav-odoo-sync" class="nav-item w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition">
+          <button onclick="switchTab('odoo-sync')" id="nav-odoo-sync" class="nav-item w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg transition">
             <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
             <span>استيراد وتصدير Odoo</span>
           </button>
 
-          <button onclick="switchTab('users')" id="nav-users" class="nav-item hidden w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition">
+          <button onclick="switchTab('users')" id="nav-users" class="nav-item hidden w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg transition">
             <i data-lucide="shield-check" class="w-4 h-4"></i>
             <span>الحسابات والصلاحيات</span>
           </button>
@@ -232,21 +304,21 @@
       </div>
 
       <!-- Sidebar Footer: User Profile & Logout -->
-      <div class="p-4 border-t border-mono-200 bg-mono-50/50 space-y-3">
+      <div class="p-4 border-t border-ink-200 bg-ink-50/50 space-y-3">
         <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-full bg-mono-900 text-white flex items-center justify-center font-bold text-xs shrink-0" id="user-avatar-initials">
+          <div class="w-9 h-9 rounded-full bg-ink-900 text-white flex items-center justify-center font-bold text-xs shrink-0" id="user-avatar-initials">
             AD
           </div>
           <div class="min-w-0 flex-1">
-            <p id="sidebar-user-fullname" class="text-xs font-bold text-mono-black truncate">مدير النظام</p>
-            <p id="sidebar-user-role-label" class="text-[11px] text-mono-500 truncate">صلاحية كاملة</p>
+            <p id="sidebar-user-fullname" class="text-xs font-bold text-ink-black truncate">مدير النظام</p>
+            <p id="sidebar-user-role-label" class="text-[11px] text-ink-500 truncate">صلاحية كاملة</p>
           </div>
-          <button onclick="openChangePasswordModal()" title="تغيير كلمة المرور" class="p-1.5 rounded-lg text-mono-500 hover:text-mono-black hover:bg-mono-200 transition">
+          <button onclick="openChangePasswordModal()" title="تغيير كلمة المرور" class="p-1.5 rounded-lg text-ink-500 hover:text-ink-black hover:bg-ink-200 transition">
             <i data-lucide="key-round" class="w-4 h-4"></i>
           </button>
         </div>
 
-        <button onclick="logoutUser()" class="w-full py-2 px-3 rounded-xl border border-mono-200 bg-white hover:bg-mono-100 text-mono-800 text-xs font-bold flex items-center justify-center gap-2 transition">
+        <button onclick="logoutUser()" class="w-full py-2 px-3 rounded-lg border border-ink-200 bg-white hover:bg-ink-100 text-ink-800 text-xs font-bold flex items-center justify-center gap-2 transition">
           <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
           <span>تسجيل الخروج</span>
         </button>
@@ -257,29 +329,29 @@
     <div class="flex-1 flex flex-col min-w-0">
 
       <!-- Top Header Bar -->
-      <header class="h-16 bg-white border-b border-mono-200 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
+      <header class="h-16 bg-white/90 backdrop-blur border-b border-ink-200 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
         <div class="flex items-center gap-3">
-          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl border border-mono-200 text-mono-800 hover:bg-mono-100">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-lg border border-ink-200 text-ink-800 hover:bg-ink-100">
             <i data-lucide="menu" class="w-5 h-5"></i>
           </button>
           <div>
-            <h2 id="page-title" class="text-base sm:text-lg font-extrabold text-mono-black">التحويلات والاستلام</h2>
-            <p id="page-subtitle" class="text-xs text-mono-500 hidden sm:block">متابعة حركة البضائع بين الفروع وتأكيد الاستلام الفعلي</p>
+            <h2 id="page-title" class="text-base sm:text-lg font-extrabold text-ink-black">التحويلات والاستلام</h2>
+            <p id="page-subtitle" class="text-xs text-ink-500 hidden sm:block">متابعة حركة البضائع بين الفروع وتأكيد الاستلام الفعلي</p>
           </div>
         </div>
 
         <div class="flex items-center gap-2">
           <!-- Cloud Status Pill -->
-          <button onclick="openSqlModal()" id="cloud-status-btn" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold bg-mono-100 text-mono-700 border border-mono-200 hover:bg-mono-200 transition">
-            <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-mono-500"></span>
+          <button onclick="openSqlModal()" id="cloud-status-btn" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold bg-ink-100 text-ink-700 border border-ink-200 hover:bg-ink-200 transition">
+            <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-ink-500"></span>
             <span id="cloud-status-text" class="hidden sm:inline">جاري الاتصال...</span>
           </button>
 
-          <button onclick="syncAllFromSupabase(true)" title="مزامنة فورية" class="p-2 rounded-xl bg-mono-100 hover:bg-mono-200 text-mono-900 border border-mono-200 transition">
+          <button onclick="syncAllFromSupabase(true)" title="مزامنة فورية" class="p-2 rounded-lg bg-ink-100 hover:bg-ink-200 text-ink-900 border border-ink-200 transition">
             <i data-lucide="refresh-cw" id="manual-sync-icon" class="w-4 h-4"></i>
           </button>
 
-          <button onclick="openSqlModal()" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-mono-black hover:bg-mono-800 text-white text-xs font-bold transition">
+          <button onclick="openSqlModal()" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition">
             <i data-lucide="database" class="w-3.5 h-3.5"></i>
             <span>إعداد SQL</span>
           </button>
@@ -287,7 +359,7 @@
       </header>
 
       <!-- Workspace Body -->
-      <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+      <main class="flex-1 p-4 sm:p-6 pb-24 lg:pb-6 max-w-7xl w-full mx-auto space-y-6">
 
         <!-- =============================================================== -->
         <!-- TAB 1: TRANSFERS & RECEIPT CONFIRMATION                         -->
@@ -297,41 +369,41 @@
           <div id="kpi-strip" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
 
           <!-- Incoming Pending Action Banner -->
-          <div id="pending-incoming-panel" class="hidden bg-white border-2 border-mono-black rounded-2xl p-5 space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-mono-200">
+          <div id="pending-incoming-panel" class="hidden bg-amber-50/60 border border-amber-300 rounded-xl p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-ink-200">
               <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-mono-black text-white flex items-center justify-center shrink-0">
+                <div class="w-9 h-9 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
                   <i data-lucide="inbox" class="w-5 h-5"></i>
                 </div>
                 <div>
-                  <h3 class="text-sm font-extrabold text-mono-black">شحنات واردة بانتظار تأكيد الاستلام</h3>
-                  <p class="text-xs text-mono-500">يرجى مطابقة الأصناف فعلياً ثم الضغط على "تأكيد الاستلام" لإضافتها لرصيد الفرع</p>
+                  <h3 class="text-sm font-extrabold text-ink-black">شحنات واردة بانتظار تأكيد الاستلام</h3>
+                  <p class="text-xs text-ink-500">يرجى مطابقة الأصناف فعلياً ثم الضغط على "تأكيد الاستلام" لإضافتها لرصيد الفرع</p>
                 </div>
               </div>
-              <span id="pending-panel-count" class="text-xs font-bold px-3 py-1 rounded-full bg-mono-100 text-mono-900 border border-mono-200 self-start sm:self-center"></span>
+              <span id="pending-panel-count" class="text-xs font-bold px-3 py-1 rounded-full bg-ink-100 text-ink-900 border border-ink-200 self-start sm:self-center"></span>
             </div>
             <div id="pending-incoming-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
           </div>
 
           <!-- Main Transfers Table Card -->
-          <div class="bg-white border border-mono-200 rounded-2xl overflow-hidden">
-            <div class="p-4 sm:p-5 border-b border-mono-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="bg-white border border-ink-200 rounded-xl overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-ink-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 class="text-sm font-extrabold text-mono-black">سجل التحويلات المخزنية</h3>
-                <p class="text-xs text-mono-500">سجل كامل بجميع حركات الصرف والاستلام والمراجعات</p>
+                <h3 class="text-sm font-extrabold text-ink-black">سجل التحويلات المخزنية</h3>
+                <p class="text-xs text-ink-500">سجل كامل بجميع حركات الصرف والاستلام والمراجعات</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <div class="relative">
-                  <i data-lucide="search" class="w-3.5 h-3.5 text-mono-400 absolute right-3 top-1/2 -translate-y-1/2"></i>
-                  <input type="text" id="transfer-search-input" oninput="renderTransfersTab()" placeholder="بحث برقم الإذن أو المرجع..." class="bg-mono-50 border border-mono-200 rounded-xl pr-8 pl-3 py-2 text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-mono-black w-48" />
+                  <i data-lucide="search" class="w-3.5 h-3.5 text-ink-400 absolute right-3 top-1/2 -translate-y-1/2"></i>
+                  <input type="text" id="transfer-search-input" oninput="renderTransfersTab()" placeholder="بحث برقم الإذن أو المرجع..." class="bg-ink-50 border border-ink-200 rounded-lg pr-8 pl-3 py-2 text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 w-48" />
                 </div>
-                <select id="transfer-status-filter" onchange="renderTransfersTab()" class="bg-mono-50 border border-mono-200 rounded-xl px-3 py-2 text-xs font-bold text-mono-800 focus:outline-none focus:ring-2 focus:ring-mono-black">
+                <select id="transfer-status-filter" onchange="renderTransfersTab()" class="bg-ink-50 border border-ink-200 rounded-lg px-3 py-2 text-xs font-bold text-ink-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
                   <option value="ALL">جميع الحالات</option>
                   <option value="pending">قيد النقل (بانتظار الاستلام)</option>
                   <option value="completed">مكتملة (تم الاستلام)</option>
                   <option value="rejected">مرفوضة / مُرتجعة</option>
                 </select>
-                <button id="btn-quick-new-transfer" onclick="switchTab('new-transfer')" class="bg-mono-black hover:bg-mono-800 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 transition">
+                <button id="btn-quick-new-transfer" onclick="switchTab('new-transfer')" class="bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold px-4 py-2 rounded-lg flex items-center gap-1.5 transition">
                   <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                   <span>تحويل جديد</span>
                 </button>
@@ -341,7 +413,7 @@
             <div class="overflow-x-auto">
               <table class="w-full text-right border-collapse">
                 <thead>
-                  <tr class="bg-mono-50 text-mono-600 text-[11px] font-bold border-b border-mono-200">
+                  <tr class="bg-ink-50 text-ink-600 text-[11px] font-bold border-b border-ink-200">
                     <th class="py-3 px-4">رقم الإذن / المرجع</th>
                     <th class="py-3 px-4">الموقع المصدري (من)</th>
                     <th class="py-3 px-4">الموقع الوجهة (إلى)</th>
@@ -351,7 +423,7 @@
                     <th class="py-3 px-4 text-center">إجراءات</th>
                   </tr>
                 </thead>
-                <tbody id="transfers-tbody" class="divide-y divide-mono-200 text-xs sm:text-sm"></tbody>
+                <tbody id="transfers-tbody" class="divide-y divide-ink-200 text-xs sm:text-sm"></tbody>
               </table>
             </div>
           </div>
@@ -364,22 +436,22 @@
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
             <!-- Right Pane (7 cols): Product Catalog with Instant Search & Quick-Add -->
-            <div class="lg:col-span-7 bg-white border border-mono-200 rounded-2xl p-4 sm:p-5 space-y-4">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-mono-200">
+            <div class="lg:col-span-7 bg-white border border-ink-200 rounded-xl p-4 sm:p-5 space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-ink-200">
                 <div>
-                  <h3 class="text-sm font-extrabold text-mono-black">كتالوج الأصناف المتاحة بالمصدر</h3>
-                  <p class="text-xs text-mono-500">ابحث بالكود أو الاسم وأضف الكميات مباشرة بنقرة واحدة</p>
+                  <h3 class="text-sm font-extrabold text-ink-black">كتالوج الأصناف المتاحة بالمصدر</h3>
+                  <p class="text-xs text-ink-500">ابحث بالكود أو الاسم وأضف الكميات مباشرة بنقرة واحدة</p>
                 </div>
-                <span id="catalog-source-badge" class="text-xs font-bold px-3 py-1 rounded-lg bg-mono-100 text-mono-900 border border-mono-200 self-start"></span>
+                <span id="catalog-source-badge" class="text-xs font-bold px-3 py-1 rounded-lg bg-ink-100 text-ink-900 border border-ink-200 self-start"></span>
               </div>
 
               <!-- Search & Category Filter -->
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div class="sm:col-span-2 relative">
-                  <i data-lucide="search" class="w-4 h-4 text-mono-400 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
-                  <input type="text" id="pos-catalog-search" oninput="renderPosCatalog()" placeholder="بحث فوري بكود الصنف (SKU) أو الاسم..." class="w-full bg-mono-50 border border-mono-200 rounded-xl pr-10 pl-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-mono-black" />
+                  <i data-lucide="search" class="w-4 h-4 text-ink-400 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+                  <input type="text" id="pos-catalog-search" oninput="renderPosCatalog()" placeholder="بحث فوري بكود الصنف (SKU) أو الاسم..." class="w-full bg-ink-50 border border-ink-200 rounded-lg pr-10 pl-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500" />
                 </div>
-                <select id="pos-category-filter" onchange="renderPosCatalog()" class="bg-mono-50 border border-mono-200 rounded-xl px-3 py-2.5 text-xs font-bold text-mono-800 focus:outline-none focus:ring-2 focus:ring-mono-black">
+                <select id="pos-category-filter" onchange="renderPosCatalog()" class="bg-ink-50 border border-ink-200 rounded-lg px-3 py-2.5 text-xs font-bold text-ink-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
                   <option value="ALL">كل التصنيفات</option>
                 </select>
               </div>
@@ -391,13 +463,13 @@
             </div>
 
             <!-- Left Pane (5 cols): Transfer Order Builder -->
-            <div class="lg:col-span-5 bg-white border border-mono-200 rounded-2xl p-4 sm:p-5 space-y-4 lg:sticky lg:top-20">
-              <div class="flex items-center justify-between pb-3 border-b border-mono-200">
+            <div class="lg:col-span-5 bg-white border border-ink-200 rounded-xl p-4 sm:p-5 space-y-4 lg:sticky lg:top-20">
+              <div class="flex items-center justify-between pb-3 border-b border-ink-200">
                 <div>
-                  <h3 class="text-sm font-extrabold text-mono-black">بطاقة إذن التحويل</h3>
-                  <span id="builder-ref-code" class="text-xs font-mono font-bold text-mono-500">TR-2026-001</span>
+                  <h3 class="text-sm font-extrabold text-ink-black">بطاقة إذن التحويل</h3>
+                  <span id="builder-ref-code" class="text-xs font-mono font-bold text-ink-500">TR-2026-001</span>
                 </div>
-                <button type="button" onclick="resetTransferBuilder()" class="text-xs font-bold text-mono-500 hover:text-mono-black px-2.5 py-1 rounded-lg hover:bg-mono-100 transition">
+                <button type="button" onclick="resetTransferBuilder()" class="text-xs font-bold text-ink-500 hover:text-ink-black px-2.5 py-1 rounded-lg hover:bg-ink-100 transition">
                   تفريغ
                 </button>
               </div>
@@ -405,33 +477,33 @@
               <!-- Source & Destination -->
               <div class="space-y-3">
                 <div>
-                  <label class="block text-xs font-bold text-mono-800 mb-1">المخزن المُحوِّل (المصدر)</label>
-                  <select id="builder-source-branch" onchange="onBuilderSourceChange()" class="w-full bg-mono-50 border border-mono-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-mono-black focus:outline-none focus:ring-2 focus:ring-mono-black"></select>
+                  <label class="block text-xs font-bold text-ink-800 mb-1">المخزن المُحوِّل (المصدر)</label>
+                  <select id="builder-source-branch" onchange="onBuilderSourceChange()" class="w-full bg-ink-50 border border-ink-200 rounded-lg px-3 py-2 text-xs sm:text-sm font-bold text-ink-black focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
                 </div>
 
                 <div>
-                  <label class="block text-xs font-bold text-mono-800 mb-1">المخزن المُستلِم (الوجهة)</label>
-                  <select id="builder-dest-branch" onchange="updateBuilderOdooHint()" class="w-full bg-mono-50 border border-mono-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-mono-black focus:outline-none focus:ring-2 focus:ring-mono-black"></select>
-                  <p id="builder-odoo-hint" class="text-[11px] font-mono text-mono-500 mt-1"></p>
+                  <label class="block text-xs font-bold text-ink-800 mb-1">المخزن المُستلِم (الوجهة)</label>
+                  <select id="builder-dest-branch" onchange="updateBuilderOdooHint()" class="w-full bg-ink-50 border border-ink-200 rounded-lg px-3 py-2 text-xs sm:text-sm font-bold text-ink-black focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
+                  <p id="builder-odoo-hint" class="text-[11px] font-mono text-ink-500 mt-1"></p>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
-                    <label class="block text-xs font-bold text-mono-800 mb-1">المستند المصدر (اختياري)</label>
-                    <input type="text" id="builder-source-doc" placeholder="مثال: PO0032" class="w-full bg-mono-50 border border-mono-200 rounded-xl px-3 py-2 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-mono-black" />
+                    <label class="block text-xs font-bold text-ink-800 mb-1">المستند المصدر (اختياري)</label>
+                    <input type="text" id="builder-source-doc" placeholder="مثال: PO0032" class="w-full bg-ink-50 border border-ink-200 rounded-lg px-3 py-2 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500" />
                   </div>
                   <div>
-                    <label class="block text-xs font-bold text-mono-800 mb-1">السائق / ملاحظات</label>
-                    <input type="text" id="builder-notes" placeholder="اسم المندوب أو ملاحظة" class="w-full bg-mono-50 border border-mono-200 rounded-xl px-3 py-2 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-mono-black" />
+                    <label class="block text-xs font-bold text-ink-800 mb-1">السائق / ملاحظات</label>
+                    <input type="text" id="builder-notes" placeholder="اسم المندوب أو ملاحظة" class="w-full bg-ink-50 border border-ink-200 rounded-lg px-3 py-2 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500" />
                   </div>
                 </div>
               </div>
 
               <!-- Selected Lines List -->
-              <div class="border-t border-mono-200 pt-3">
+              <div class="border-t border-ink-200 pt-3">
                 <div class="flex items-center justify-between mb-2">
-                  <span class="text-xs font-bold text-mono-800">الأصناف المختارة</span>
-                  <span id="builder-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-mono-100 text-mono-800">0 صنف • 0 وحدة</span>
+                  <span class="text-xs font-bold text-ink-800">الأصناف المختارة</span>
+                  <span id="builder-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-ink-100 text-ink-800">0 صنف • 0 وحدة</span>
                 </div>
 
                 <div id="builder-lines-container" class="space-y-2 max-h-64 overflow-y-auto pl-1">
@@ -440,8 +512,8 @@
               </div>
 
               <!-- Submit Action -->
-              <div class="pt-3 border-t border-mono-200">
-                <button type="button" id="builder-submit-btn" onclick="submitTransferOrder()" class="w-full bg-mono-black hover:bg-mono-800 disabled:bg-mono-300 disabled:cursor-not-allowed text-white font-bold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition">
+              <div class="pt-3 border-t border-ink-200">
+                <button type="button" id="builder-submit-btn" onclick="submitTransferOrder()" class="w-full bg-brand-600 hover:bg-brand-700 disabled:bg-ink-300 disabled:cursor-not-allowed text-white font-bold text-sm py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition">
                   <i data-lucide="send" class="w-4 h-4"></i>
                   <span>اعتماد وإرسال التحويل</span>
                 </button>
@@ -455,22 +527,22 @@
         <!-- TAB 3: LIVE INVENTORY MATRIX                                    -->
         <!-- =============================================================== -->
         <section id="view-inventory" class="hidden space-y-5">
-          <div class="bg-white border border-mono-200 rounded-2xl overflow-hidden">
-            <div class="p-4 sm:p-5 border-b border-mono-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="bg-white border border-ink-200 rounded-xl overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-ink-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div>
-                <h3 class="text-sm font-extrabold text-mono-black">كشف أرصدة الأصناف الفعلي</h3>
-                <p class="text-xs text-mono-500">الأرصدة المتاحة حالياً بكل فرع مع توضيح الكميات المحجوزة قيد النقل</p>
+                <h3 class="text-sm font-extrabold text-ink-black">كشف أرصدة الأصناف الفعلي</h3>
+                <p class="text-xs text-ink-500">الأرصدة المتاحة حالياً بكل فرع مع توضيح الكميات المحجوزة قيد النقل</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <div class="relative">
-                  <i data-lucide="search" class="w-3.5 h-3.5 text-mono-400 absolute right-3 top-1/2 -translate-y-1/2"></i>
-                  <input type="text" id="inv-search-input" oninput="renderInventoryTab()" placeholder="بحث بالكود أو الاسم..." class="bg-mono-50 border border-mono-200 rounded-xl pr-8 pl-3 py-2 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-mono-black w-52" />
+                  <i data-lucide="search" class="w-3.5 h-3.5 text-ink-400 absolute right-3 top-1/2 -translate-y-1/2"></i>
+                  <input type="text" id="inv-search-input" oninput="renderInventoryTab()" placeholder="بحث بالكود أو الاسم..." class="bg-ink-50 border border-ink-200 rounded-lg pr-8 pl-3 py-2 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 w-52" />
                 </div>
-                <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-mono-50 border border-mono-200 text-xs font-bold text-mono-800 cursor-pointer">
-                  <input type="checkbox" id="inv-low-stock-only" onchange="renderInventoryTab()" class="rounded accent-mono-black" />
+                <label class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-ink-50 border border-ink-200 text-xs font-bold text-ink-800 cursor-pointer">
+                  <input type="checkbox" id="inv-low-stock-only" onchange="renderInventoryTab()" class="rounded accent-brand-600" />
                   <span>الأرصدة المنخفضة فقط (&lt; 20)</span>
                 </label>
-                <button onclick="exportInventoryExcel()" class="bg-mono-black hover:bg-mono-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition">
+                <button onclick="exportInventoryExcel()" class="bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition">
                   <i data-lucide="download" class="w-3.5 h-3.5"></i>
                   <span>تصدير الجرد Excel</span>
                 </button>
@@ -480,7 +552,7 @@
             <div class="overflow-x-auto">
               <table class="w-full text-right border-collapse">
                 <thead id="inventory-thead"></thead>
-                <tbody id="inventory-tbody" class="divide-y divide-mono-200 text-xs sm:text-sm"></tbody>
+                <tbody id="inventory-tbody" class="divide-y divide-ink-200 text-xs sm:text-sm"></tbody>
               </table>
             </div>
           </div>
@@ -493,22 +565,22 @@
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
             <!-- Export to Odoo -->
-            <div class="bg-white border border-mono-200 rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-5">
+            <div class="bg-white border border-ink-200 rounded-xl p-5 sm:p-6 flex flex-col justify-between space-y-5">
               <div class="space-y-4">
                 <div class="flex items-center gap-3">
-                  <div class="w-10 h-10 rounded-xl bg-mono-black text-white flex items-center justify-center shrink-0">
+                  <div class="w-10 h-10 rounded-lg bg-brand-600 text-white flex items-center justify-center shrink-0">
                     <i data-lucide="file-down" class="w-5 h-5"></i>
                   </div>
                   <div>
-                    <h3 class="text-sm font-extrabold text-mono-black">تصدير التحويلات إلى Odoo (Excel)</h3>
-                    <p class="text-xs text-mono-500">ملف جاهز للاستيراد المباشر في شاشة التحويلات الداخلية بأودو</p>
+                    <h3 class="text-sm font-extrabold text-ink-black">تصدير التحويلات إلى Odoo (Excel)</h3>
+                    <p class="text-xs text-ink-500">ملف جاهز للاستيراد المباشر في شاشة التحويلات الداخلية بأودو</p>
                   </div>
                 </div>
 
-                <div class="space-y-3 bg-mono-50 p-4 rounded-xl border border-mono-200">
+                <div class="space-y-3 bg-ink-50 p-4 rounded-lg border border-ink-200">
                   <div>
-                    <label class="block text-xs font-bold text-mono-800 mb-1">حالة التحويلات المطلوبة:</label>
-                    <select id="odoo-export-status" class="w-full bg-white border border-mono-200 rounded-xl px-3 py-2 text-xs font-bold text-mono-900 focus:outline-none focus:ring-2 focus:ring-mono-black">
+                    <label class="block text-xs font-bold text-ink-800 mb-1">حالة التحويلات المطلوبة:</label>
+                    <select id="odoo-export-status" class="w-full bg-white border border-ink-200 rounded-lg px-3 py-2 text-xs font-bold text-ink-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
                       <option value="completed">التحويلات المؤكدة والمستلمة فقط (موصى به)</option>
                       <option value="ALL">جميع التحويلات (المؤكدة + قيد النقل)</option>
                       <option value="pending">قيد النقل فقط</option>
@@ -516,8 +588,8 @@
                   </div>
 
                   <div>
-                    <label class="block text-xs font-bold text-mono-800 mb-1">تصفية حسب الفرع:</label>
-                    <select id="odoo-export-branch" class="w-full bg-white border border-mono-200 rounded-xl px-3 py-2 text-xs font-bold text-mono-900 focus:outline-none focus:ring-2 focus:ring-mono-black">
+                    <label class="block text-xs font-bold text-ink-800 mb-1">تصفية حسب الفرع:</label>
+                    <select id="odoo-export-branch" class="w-full bg-white border border-ink-200 rounded-lg px-3 py-2 text-xs font-bold text-ink-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
                       <option value="ALL">جميع الفروع والمخازن</option>
                       <option value="main">المخزن الرئيسي (WH/Stock)</option>
                       <option value="hamdaniyah">فرع الحمدانية (HMD26/Stock)</option>
@@ -527,47 +599,47 @@
                     </select>
                   </div>
 
-                  <div class="bg-white p-3 rounded-lg border border-mono-200 text-[11px] text-mono-600 leading-relaxed">
-                    <strong class="text-mono-black block mb-0.5">أعمدة التصدير المطابقة لأودو:</strong>
+                  <div class="bg-white p-3 rounded-lg border border-ink-200 text-[11px] text-ink-600 leading-relaxed">
+                    <strong class="text-ink-black block mb-0.5">أعمدة التصدير المطابقة لأودو:</strong>
                     المستند المصدر • نوع العملية • الموقع المصدري • الموقع الوجهة • المنتج • كود الصنف • الطلب • الوحدة • التاريخ المجدول • الحالة • المُرسِل • المُستلِم.
                   </div>
                 </div>
               </div>
 
-              <button onclick="exportOdooTransfersExcel()" class="w-full bg-mono-black hover:bg-mono-800 text-white font-bold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition">
+              <button onclick="exportOdooTransfersExcel()" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition">
                 <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
                 <span>تحميل شيت التحويلات (.xlsx)</span>
               </button>
             </div>
 
             <!-- Import Stock Excel -->
-            <div class="bg-white border border-mono-200 rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-5">
+            <div class="bg-white border border-ink-200 rounded-xl p-5 sm:p-6 flex flex-col justify-between space-y-5">
               <div class="space-y-4">
                 <div class="flex items-center gap-3">
-                  <div class="w-10 h-10 rounded-xl bg-mono-100 text-mono-black border border-mono-200 flex items-center justify-center shrink-0">
+                  <div class="w-10 h-10 rounded-lg bg-ink-100 text-ink-black border border-ink-200 flex items-center justify-center shrink-0">
                     <i data-lucide="upload" class="w-5 h-5"></i>
                   </div>
                   <div>
-                    <h3 class="text-sm font-extrabold text-mono-black">رفع شيت الأصناف والأرصدة (Excel / CSV)</h3>
-                    <p class="text-xs text-mono-500">تحديث قائمة الأصناف والأرصدة الافتتاحية لجميع الفروع</p>
+                    <h3 class="text-sm font-extrabold text-ink-black">رفع شيت الأصناف والأرصدة (Excel / CSV)</h3>
+                    <p class="text-xs text-ink-500">تحديث قائمة الأصناف والأرصدة الافتتاحية لجميع الفروع</p>
                   </div>
                 </div>
 
-                <div class="space-y-3 bg-mono-50 p-4 rounded-xl border border-mono-200">
-                  <p class="text-xs text-mono-600 leading-relaxed">
+                <div class="space-y-3 bg-ink-50 p-4 rounded-lg border border-ink-200">
+                  <p class="text-xs text-ink-600 leading-relaxed">
                     يدعم النظام الأعمدة باللغتين العربية والإنجليزية (<span class="font-mono font-bold">كود الصنف / SKU</span>، <span class="font-mono font-bold">اسم الصنف / Name</span>، <span class="font-mono font-bold">الوحدة</span>، وأرصدة الفروع الخمسة).
                   </p>
 
-                  <div onclick="document.getElementById('stock-excel-file').click()" class="border-2 border-dashed border-mono-300 hover:border-mono-black bg-white rounded-xl p-6 text-center cursor-pointer transition">
-                    <i data-lucide="upload-cloud" class="w-8 h-8 text-mono-800 mx-auto mb-2"></i>
-                    <p class="text-xs sm:text-sm font-bold text-mono-black">اضغط لاختيار ملف الإكسيل من جهازك</p>
-                    <p class="text-[11px] text-mono-500 mt-1">الصيغ المدعومة: .xlsx, .xls, .csv</p>
+                  <div onclick="document.getElementById('stock-excel-file').click()" class="border-2 border-dashed border-ink-300 hover:border-brand-500 bg-white rounded-lg p-6 text-center cursor-pointer transition">
+                    <i data-lucide="upload-cloud" class="w-8 h-8 text-ink-800 mx-auto mb-2"></i>
+                    <p class="text-xs sm:text-sm font-bold text-ink-black">اضغط لاختيار ملف الإكسيل من جهازك</p>
+                    <p class="text-[11px] text-ink-500 mt-1">الصيغ المدعومة: .xlsx, .xls, .csv</p>
                     <input type="file" id="stock-excel-file" accept=".xlsx,.xls,.csv" onchange="handleStockExcelImport(event)" class="hidden" />
                   </div>
                 </div>
               </div>
 
-              <button onclick="downloadStockTemplateExcel()" class="w-full bg-mono-100 hover:bg-mono-200 text-mono-900 border border-mono-200 font-bold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition">
+              <button onclick="downloadStockTemplateExcel()" class="w-full bg-ink-100 hover:bg-ink-200 text-ink-900 border border-ink-200 font-bold text-sm py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition">
                 <i data-lucide="download" class="w-4 h-4"></i>
                 <span>تحميل نموذج الشيت الجاهز للتعبئة</span>
               </button>
@@ -575,13 +647,13 @@
           </div>
 
           <!-- Odoo Location Mapping Settings -->
-          <div class="bg-white border border-mono-200 rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="bg-white border border-ink-200 rounded-xl p-5 sm:p-6 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 class="text-sm font-extrabold text-mono-black">إعدادات مواقع المخازن في Odoo (Locations & Operation Types)</h3>
-                <p class="text-xs text-mono-500">تُستخدم هذه الأكواد تلقائياً عند تصدير ملفات Excel لأودو</p>
+                <h3 class="text-sm font-extrabold text-ink-black">إعدادات مواقع المخازن في Odoo (Locations & Operation Types)</h3>
+                <p class="text-xs text-ink-500">تُستخدم هذه الأكواد تلقائياً عند تصدير ملفات Excel لأودو</p>
               </div>
-              <button onclick="saveBranchOdooSettings()" class="bg-mono-black hover:bg-mono-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-1.5 self-start transition">
+              <button onclick="saveBranchOdooSettings()" class="bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold px-4 py-2.5 rounded-lg flex items-center gap-1.5 self-start transition">
                 <i data-lucide="save" class="w-3.5 h-3.5"></i>
                 <span>حفظ الإعدادات</span>
               </button>
@@ -595,13 +667,13 @@
         <!-- TAB 5: USERS & GRANULAR PERMISSIONS (Admin Only)                -->
         <!-- =============================================================== -->
         <section id="view-users" class="hidden space-y-5">
-          <div class="bg-white border border-mono-200 rounded-2xl overflow-hidden">
-            <div class="p-4 sm:p-5 border-b border-mono-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="bg-white border border-ink-200 rounded-xl overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-ink-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 class="text-sm font-extrabold text-mono-black">إدارة الحسابات والصلاحيات</h3>
-                <p class="text-xs text-mono-500">إنشاء حسابات لأمناء المخازن وتحديد الفرع والصلاحيات الدقيقة لكل مستخدم</p>
+                <h3 class="text-sm font-extrabold text-ink-black">إدارة الحسابات والصلاحيات</h3>
+                <p class="text-xs text-ink-500">إنشاء حسابات لأمناء المخازن وتحديد الفرع والصلاحيات الدقيقة لكل مستخدم</p>
               </div>
-              <button onclick="openUserModal()" class="bg-mono-black hover:bg-mono-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-1.5 self-start transition">
+              <button onclick="openUserModal()" class="bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold px-4 py-2.5 rounded-lg flex items-center gap-1.5 self-start transition">
                 <i data-lucide="user-plus" class="w-4 h-4"></i>
                 <span>إضافة حساب جديد</span>
               </button>
@@ -610,7 +682,7 @@
             <div class="overflow-x-auto">
               <table class="w-full text-right border-collapse">
                 <thead>
-                  <tr class="bg-mono-50 text-mono-600 text-[11px] font-bold border-b border-mono-200">
+                  <tr class="bg-ink-50 text-ink-600 text-[11px] font-bold border-b border-ink-200">
                     <th class="py-3 px-4">الاسم الكامل</th>
                     <th class="py-3 px-4">اسم المستخدم</th>
                     <th class="py-3 px-4">نطاق الفرع</th>
@@ -619,7 +691,7 @@
                     <th class="py-3 px-4 text-center">إجراءات</th>
                   </tr>
                 </thead>
-                <tbody id="users-tbody" class="divide-y divide-mono-200 text-xs sm:text-sm"></tbody>
+                <tbody id="users-tbody" class="divide-y divide-ink-200 text-xs sm:text-sm"></tbody>
               </table>
             </div>
           </div>
@@ -633,23 +705,23 @@
   <!-- MODAL A: RECEIPT CONFIRMATION / REJECTION                             -->
   <!-- ===================================================================== -->
   <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white border border-mono-200 rounded-2xl max-w-2xl w-full shadow-xl overflow-hidden">
-      <div class="p-5 bg-mono-50 border-b border-mono-200 flex items-center justify-between">
+    <div class="bg-white border border-ink-200 rounded-2xl max-w-2xl w-full shadow-xl overflow-hidden">
+      <div class="p-5 bg-ink-50 border-b border-ink-200 flex items-center justify-between">
         <div>
-          <h3 class="text-base font-extrabold text-mono-black">مراجعة وتأكيد استلام شحنة</h3>
-          <p id="receipt-modal-sub" class="text-xs text-mono-500 mt-0.5"></p>
+          <h3 class="text-base font-extrabold text-ink-black">مراجعة وتأكيد استلام شحنة</h3>
+          <p id="receipt-modal-sub" class="text-xs text-ink-500 mt-0.5"></p>
         </div>
-        <button onclick="closeReceiptModal()" class="p-1.5 rounded-lg text-mono-500 hover:bg-mono-200">
+        <button onclick="closeReceiptModal()" class="p-1.5 rounded-lg text-ink-500 hover:bg-ink-200">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
       <div class="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
-        <div id="receipt-modal-info" class="grid grid-cols-2 gap-3 bg-mono-50 p-3.5 rounded-xl border border-mono-200 text-xs"></div>
+        <div id="receipt-modal-info" class="grid grid-cols-2 gap-3 bg-ink-50 p-3.5 rounded-lg border border-ink-200 text-xs"></div>
 
-        <div class="border border-mono-200 rounded-xl overflow-hidden">
+        <div class="border border-ink-200 rounded-lg overflow-hidden">
           <table class="w-full text-right text-xs sm:text-sm">
-            <thead class="bg-mono-100 text-mono-700 font-bold text-xs">
+            <thead class="bg-ink-100 text-ink-700 font-bold text-xs">
               <tr>
                 <th class="py-2.5 px-3">الكود</th>
                 <th class="py-2.5 px-3">اسم الصنف</th>
@@ -657,27 +729,27 @@
                 <th class="py-2.5 px-3 text-center">الكمية المُرسلة</th>
               </tr>
             </thead>
-            <tbody id="receipt-modal-items" class="divide-y divide-mono-200"></tbody>
+            <tbody id="receipt-modal-items" class="divide-y divide-ink-200"></tbody>
           </table>
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-mono-800 mb-1">ملاحظة الاستلام أو سبب الرفض (اختياري)</label>
-          <input type="text" id="receipt-modal-note" placeholder="مثال: تم الفحص والمطابقة بالكامل" class="w-full bg-mono-50 border border-mono-200 rounded-xl px-3 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-mono-black" />
+          <label class="block text-xs font-bold text-ink-800 mb-1">ملاحظة الاستلام أو سبب الرفض (اختياري)</label>
+          <input type="text" id="receipt-modal-note" placeholder="مثال: تم الفحص والمطابقة بالكامل" class="w-full bg-ink-50 border border-ink-200 rounded-lg px-3 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500" />
         </div>
       </div>
 
-      <div class="p-4 bg-mono-50 border-t border-mono-200 flex flex-wrap items-center justify-between gap-2">
-        <button type="button" id="btn-reject-transfer" onclick="processTransferReceipt('rejected')" class="px-4 py-2 rounded-xl border border-mono-300 bg-white hover:bg-mono-100 text-mono-900 text-xs font-bold flex items-center gap-1.5 transition">
+      <div class="p-4 bg-ink-50 border-t border-ink-200 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" id="btn-reject-transfer" onclick="processTransferReceipt('rejected')" class="px-4 py-2 rounded-lg border border-ink-300 bg-white hover:bg-ink-100 text-ink-900 text-xs font-bold flex items-center gap-1.5 transition">
           <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
           <span>رفض وإرجاع للمصدر</span>
         </button>
 
         <div class="flex items-center gap-2">
-          <button type="button" onclick="closeReceiptModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-mono-600 hover:bg-mono-200 transition">
+          <button type="button" onclick="closeReceiptModal()" class="px-4 py-2 rounded-lg text-xs font-bold text-ink-600 hover:bg-ink-200 transition">
             إلغاء
           </button>
-          <button type="button" id="btn-confirm-transfer" onclick="processTransferReceipt('completed')" class="px-5 py-2 rounded-xl bg-mono-black hover:bg-mono-800 text-white text-xs font-bold flex items-center gap-1.5 transition">
+          <button type="button" id="btn-confirm-transfer" onclick="processTransferReceipt('completed')" class="px-5 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center gap-1.5 transition">
             <i data-lucide="check" class="w-4 h-4"></i>
             <span>تأكيد الاستلام وإضافة الرصيد</span>
           </button>
@@ -690,20 +762,20 @@
   <!-- MODAL B: PRINTABLE TRANSFER VOUCHER (PDF)                             -->
   <!-- ===================================================================== -->
   <div id="voucher-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white border border-mono-200 rounded-2xl max-w-3xl w-full shadow-xl overflow-hidden">
-      <div class="p-4 bg-mono-50 border-b border-mono-200 flex items-center justify-between no-print">
-        <h3 class="text-sm font-extrabold text-mono-black">إذن صرف واستلام بضاعة (PDF / طباعة)</h3>
+    <div class="bg-white border border-ink-200 rounded-2xl max-w-3xl w-full shadow-xl overflow-hidden">
+      <div class="p-4 bg-ink-50 border-b border-ink-200 flex items-center justify-between no-print">
+        <h3 class="text-sm font-extrabold text-ink-black">إذن صرف واستلام بضاعة (PDF / طباعة)</h3>
         <div class="flex items-center gap-2">
-          <button onclick="window.print()" class="bg-mono-black hover:bg-mono-800 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5">
+          <button onclick="window.print()" class="bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold px-4 py-2 rounded-lg flex items-center gap-1.5">
             <i data-lucide="printer" class="w-4 h-4"></i>
             <span>طباعة / حفظ PDF</span>
           </button>
-          <button onclick="closeVoucherModal()" class="p-1.5 rounded-lg text-mono-500 hover:bg-mono-200">
+          <button onclick="closeVoucherModal()" class="p-1.5 rounded-lg text-ink-500 hover:bg-ink-200">
             <i data-lucide="x" class="w-5 h-5"></i>
           </button>
         </div>
       </div>
-      <div id="print-voucher-area" class="p-6 sm:p-8 bg-white text-mono-black space-y-6 max-h-[80vh] overflow-y-auto"></div>
+      <div id="print-voucher-area" class="p-6 sm:p-8 bg-white text-ink-black space-y-6 max-h-[80vh] overflow-y-auto"></div>
     </div>
   </div>
 
@@ -711,10 +783,10 @@
   <!-- MODAL C: CREATE / EDIT USER & PERMISSIONS                             -->
   <!-- ===================================================================== -->
   <div id="user-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white border border-mono-200 rounded-2xl max-w-xl w-full shadow-xl overflow-hidden">
-      <div class="p-5 bg-mono-50 border-b border-mono-200 flex items-center justify-between">
-        <h3 id="user-modal-title" class="text-base font-extrabold text-mono-black">إضافة حساب مستخدم جديد</h3>
-        <button onclick="closeUserModal()" class="p-1.5 rounded-lg text-mono-500 hover:bg-mono-200">
+    <div class="bg-white border border-ink-200 rounded-2xl max-w-xl w-full shadow-xl overflow-hidden">
+      <div class="p-5 bg-ink-50 border-b border-ink-200 flex items-center justify-between">
+        <h3 id="user-modal-title" class="text-base font-extrabold text-ink-black">إضافة حساب مستخدم جديد</h3>
+        <button onclick="closeUserModal()" class="p-1.5 rounded-lg text-ink-500 hover:bg-ink-200">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -724,23 +796,23 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-mono-800 mb-1">الاسم الكامل للموظف <span class="text-mono-500">*</span></label>
-            <input type="text" id="user-fullname-input" required placeholder="مثال: أحمد الزهراني" class="w-full bg-mono-50 border border-mono-200 rounded-xl px-3 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-mono-black" />
+            <label class="block text-xs font-bold text-ink-800 mb-1">الاسم الكامل للموظف <span class="text-ink-500">*</span></label>
+            <input type="text" id="user-fullname-input" required placeholder="مثال: أحمد الزهراني" class="w-full bg-ink-50 border border-ink-200 rounded-lg px-3 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-mono-800 mb-1">اسم المستخدم (Login) <span class="text-mono-500">*</span></label>
-            <input type="text" id="user-username-input" required placeholder="مثال: ahmed_hmd" class="w-full bg-mono-50 border border-mono-200 rounded-xl px-3 py-2 text-sm font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-mono-black" />
+            <label class="block text-xs font-bold text-ink-800 mb-1">اسم المستخدم (Login) <span class="text-ink-500">*</span></label>
+            <input type="text" id="user-username-input" required placeholder="مثال: ahmed_hmd" class="w-full bg-ink-50 border border-ink-200 rounded-lg px-3 py-2 text-sm font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-mono-800 mb-1">كلمة المرور <span class="text-mono-500">*</span></label>
-            <input type="text" id="user-password-input" required placeholder="أدخل كلمة المرور" class="w-full bg-mono-50 border border-mono-200 rounded-xl px-3 py-2 text-sm font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-mono-black" />
+            <label class="block text-xs font-bold text-ink-800 mb-1">كلمة المرور <span class="text-ink-500">*</span></label>
+            <input type="text" id="user-password-input" required placeholder="أدخل كلمة المرور" class="w-full bg-ink-50 border border-ink-200 rounded-lg px-3 py-2 text-sm font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-mono-800 mb-1">نطاق الفرع المسموح</label>
-            <select id="user-branch-scope-input" class="w-full bg-mono-50 border border-mono-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-mono-black">
+            <label class="block text-xs font-bold text-ink-800 mb-1">نطاق الفرع المسموح</label>
+            <select id="user-branch-scope-input" class="w-full bg-ink-50 border border-ink-200 rounded-lg px-3 py-2 text-xs sm:text-sm font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
               <option value="all">جميع الفروع (إدارة شاملة)</option>
               <option value="main">المخزن الرئيسي (WH/Stock)</option>
               <option value="hamdaniyah">فرع الحمدانية (HMD26/Stock)</option>
@@ -752,44 +824,44 @@
         </div>
 
         <!-- Quick Role Templates -->
-        <div class="bg-mono-50 p-3 rounded-xl border border-mono-200 space-y-2">
-          <span class="block text-[11px] font-bold text-mono-600">قوالب صلاحيات جاهزة (تعبئة سريعة):</span>
+        <div class="bg-ink-50 p-3 rounded-lg border border-ink-200 space-y-2">
+          <span class="block text-[11px] font-bold text-ink-600">قوالب صلاحيات جاهزة (تعبئة سريعة):</span>
           <div class="flex flex-wrap gap-1.5">
-            <button type="button" onclick="applyRoleTemplate('admin')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white border border-mono-200 hover:border-mono-black transition">مدير نظام شامل</button>
-            <button type="button" onclick="applyRoleTemplate('keeper')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white border border-mono-200 hover:border-mono-black transition">أمين مخزن فرع</button>
-            <button type="button" onclick="applyRoleTemplate('receiver')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white border border-mono-200 hover:border-mono-black transition">مشرف استلام فقط</button>
-            <button type="button" onclick="applyRoleTemplate('viewer')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white border border-mono-200 hover:border-mono-black transition">مراقب جرد وتقارير</button>
+            <button type="button" onclick="applyRoleTemplate('admin')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white border border-ink-200 hover:border-brand-500 transition">مدير نظام شامل</button>
+            <button type="button" onclick="applyRoleTemplate('keeper')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white border border-ink-200 hover:border-brand-500 transition">أمين مخزن فرع</button>
+            <button type="button" onclick="applyRoleTemplate('receiver')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white border border-ink-200 hover:border-brand-500 transition">مشرف استلام فقط</button>
+            <button type="button" onclick="applyRoleTemplate('viewer')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white border border-ink-200 hover:border-brand-500 transition">مراقب جرد وتقارير</button>
           </div>
         </div>
 
         <!-- Granular Checkboxes -->
         <div class="space-y-2">
-          <span class="block text-xs font-bold text-mono-800">الصلاحيات التفصيلية:</span>
-          <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-mono-200 hover:bg-mono-50 cursor-pointer text-xs font-semibold">
-            <input type="checkbox" id="perm-create-transfer" class="accent-mono-black w-4 h-4" />
+          <span class="block text-xs font-bold text-ink-800">الصلاحيات التفصيلية:</span>
+          <label class="flex items-center gap-2.5 p-2.5 rounded-lg border border-ink-200 hover:bg-ink-50 cursor-pointer text-xs font-semibold">
+            <input type="checkbox" id="perm-create-transfer" class="accent-brand-600 w-4 h-4" />
             <span>إنشاء وإرسال تحويلات مخزنية صادرة</span>
           </label>
-          <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-mono-200 hover:bg-mono-50 cursor-pointer text-xs font-semibold">
-            <input type="checkbox" id="perm-confirm-receipt" class="accent-mono-black w-4 h-4" />
+          <label class="flex items-center gap-2.5 p-2.5 rounded-lg border border-ink-200 hover:bg-ink-50 cursor-pointer text-xs font-semibold">
+            <input type="checkbox" id="perm-confirm-receipt" class="accent-brand-600 w-4 h-4" />
             <span>تأكيد أو رفض استلام الشحنات الواردة</span>
           </label>
-          <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-mono-200 hover:bg-mono-50 cursor-pointer text-xs font-semibold">
-            <input type="checkbox" id="perm-view-inventory" class="accent-mono-black w-4 h-4" />
+          <label class="flex items-center gap-2.5 p-2.5 rounded-lg border border-ink-200 hover:bg-ink-50 cursor-pointer text-xs font-semibold">
+            <input type="checkbox" id="perm-view-inventory" class="accent-brand-600 w-4 h-4" />
             <span>الاطلاع على أرصدة المخازن وتصدير الجرد</span>
           </label>
-          <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-mono-200 hover:bg-mono-50 cursor-pointer text-xs font-semibold">
-            <input type="checkbox" id="perm-import-export" class="accent-mono-black w-4 h-4" />
+          <label class="flex items-center gap-2.5 p-2.5 rounded-lg border border-ink-200 hover:bg-ink-50 cursor-pointer text-xs font-semibold">
+            <input type="checkbox" id="perm-import-export" class="accent-brand-600 w-4 h-4" />
             <span>رفع شيتات الأرصدة وتصدير ملفات Odoo</span>
           </label>
-          <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-mono-200 hover:bg-mono-50 cursor-pointer text-xs font-semibold">
-            <input type="checkbox" id="perm-manage-users" class="accent-mono-black w-4 h-4" />
+          <label class="flex items-center gap-2.5 p-2.5 rounded-lg border border-ink-200 hover:bg-ink-50 cursor-pointer text-xs font-semibold">
+            <input type="checkbox" id="perm-manage-users" class="accent-brand-600 w-4 h-4" />
             <span>إدارة حسابات المستخدمين والصلاحيات (Admin)</span>
           </label>
         </div>
 
-        <div class="pt-3 border-t border-mono-200 flex items-center justify-end gap-2">
-          <button type="button" onclick="closeUserModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-mono-600 hover:bg-mono-100">إلغاء</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-mono-black hover:bg-mono-800 text-white text-xs font-bold">حفظ الحساب</button>
+        <div class="pt-3 border-t border-ink-200 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeUserModal()" class="px-4 py-2 rounded-lg text-xs font-bold text-ink-600 hover:bg-ink-100">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold">حفظ الحساب</button>
         </div>
       </form>
     </div>
@@ -799,21 +871,21 @@
   <!-- MODAL D: CHANGE OWN PASSWORD                                          -->
   <!-- ===================================================================== -->
   <div id="password-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white border border-mono-200 rounded-2xl max-w-sm w-full shadow-xl overflow-hidden">
-      <div class="p-4 bg-mono-50 border-b border-mono-200 flex items-center justify-between">
-        <h3 class="text-sm font-extrabold text-mono-black">تغيير كلمة المرور</h3>
-        <button onclick="closeChangePasswordModal()" class="p-1 rounded-lg text-mono-500 hover:bg-mono-200">
+    <div class="bg-white border border-ink-200 rounded-2xl max-w-sm w-full shadow-xl overflow-hidden">
+      <div class="p-4 bg-ink-50 border-b border-ink-200 flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-ink-black">تغيير كلمة المرور</h3>
+        <button onclick="closeChangePasswordModal()" class="p-1 rounded-lg text-ink-500 hover:bg-ink-200">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
       <form onsubmit="submitChangePassword(event)" class="p-5 space-y-4">
         <div>
-          <label class="block text-xs font-bold text-mono-800 mb-1">كلمة المرور الجديدة</label>
-          <input type="password" id="new-own-password" required minlength="4" placeholder="أدخل كلمة مرور جديدة (4 أحرف على الأقل)" class="w-full bg-mono-50 border border-mono-200 rounded-xl px-3 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-mono-black" />
+          <label class="block text-xs font-bold text-ink-800 mb-1">كلمة المرور الجديدة</label>
+          <input type="password" id="new-own-password" required minlength="4" placeholder="أدخل كلمة مرور جديدة (4 أحرف على الأقل)" class="w-full bg-ink-50 border border-ink-200 rounded-lg px-3 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500" />
         </div>
         <div class="flex items-center justify-end gap-2">
-          <button type="button" onclick="closeChangePasswordModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-mono-600 hover:bg-mono-100">إلغاء</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-mono-black text-white text-xs font-bold">تحديث كلمة المرور</button>
+          <button type="button" onclick="closeChangePasswordModal()" class="px-3.5 py-2 rounded-lg text-xs font-bold text-ink-600 hover:bg-ink-100">إلغاء</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-brand-600 text-white text-xs font-bold">تحديث كلمة المرور</button>
         </div>
       </form>
     </div>
@@ -823,21 +895,21 @@
   <!-- MODAL E: SUPABASE SQL SETUP & SEED                                    -->
   <!-- ===================================================================== -->
   <div id="sql-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white border border-mono-200 rounded-2xl max-w-3xl w-full shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
-      <div class="p-5 bg-mono-black text-white flex items-center justify-between">
+    <div class="bg-white border border-ink-200 rounded-2xl max-w-3xl w-full shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="p-5 bg-brand-900 text-white flex items-center justify-between">
         <div>
           <h3 class="text-base font-extrabold">إعداد قاعدة بيانات Supabase السحابية (SQL)</h3>
-          <p class="text-xs text-mono-400 mt-0.5">انسخ الكود ونفّذه في SQL Editor بمشروعك على Supabase لتفعيل المزامنة الفورية</p>
+          <p class="text-xs text-ink-400 mt-0.5">انسخ الكود ونفّذه في SQL Editor بمشروعك على Supabase لتفعيل المزامنة الفورية</p>
         </div>
-        <button onclick="closeSqlModal()" class="p-1.5 rounded-lg text-mono-400 hover:text-white">
+        <button onclick="closeSqlModal()" class="p-1.5 rounded-lg text-ink-400 hover:text-white">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
       <div class="p-5 space-y-4 overflow-y-auto flex-1">
-        <div class="bg-mono-50 border border-mono-200 rounded-xl p-3.5 text-xs text-mono-800 space-y-1">
+        <div class="bg-ink-50 border border-ink-200 rounded-lg p-3.5 text-xs text-ink-800 space-y-1">
           <p class="font-bold">خطوات التفعيل السريعة:</p>
-          <ol class="list-decimal list-inside space-y-1 text-mono-600">
+          <ol class="list-decimal list-inside space-y-1 text-ink-600">
             <li>افتح <strong>SQL Editor</strong> في لوحة تحكم Supabase الخاصة بك.</li>
             <li>اضغط <strong>نسخ كود SQL</strong> بالأسفل، الصقه في المحرر ثم اضغط <strong>Run</strong>.</li>
             <li>ارجع هنا واضغط على زر <strong>تهيئة البيانات الأساسية في السحابة</strong> بالأسفل.</li>
@@ -845,11 +917,11 @@
         </div>
 
         <div class="relative">
-          <button onclick="copySqlScript()" class="absolute top-3 left-3 bg-white hover:bg-mono-100 text-mono-black text-xs font-bold px-3 py-1.5 rounded-lg border border-mono-300 flex items-center gap-1.5">
+          <button onclick="copySqlScript()" class="absolute top-3 left-3 bg-white hover:bg-ink-100 text-ink-black text-xs font-bold px-3 py-1.5 rounded-lg border border-ink-300 flex items-center gap-1.5">
             <i data-lucide="copy" class="w-3.5 h-3.5"></i>
             <span>نسخ كود SQL</span>
           </button>
-          <pre id="sql-script-block" dir="ltr" class="bg-mono-900 text-mono-100 text-xs p-4 pt-12 rounded-xl overflow-x-auto font-mono leading-relaxed select-all">-- 1. جدول الفروع والمخازن
+          <pre id="sql-script-block" dir="ltr" class="bg-ink-900 text-ink-100 text-xs p-4 pt-12 rounded-lg overflow-x-auto font-mono leading-relaxed select-all">-- 1. جدول الفروع والمخازن
 CREATE TABLE IF NOT EXISTS public.branches (
   id text PRIMARY KEY,
   name text NOT NULL,
@@ -936,17 +1008,17 @@ END $$;</pre>
         </div>
       </div>
 
-      <div class="p-4 bg-mono-50 border-t border-mono-200 flex flex-wrap items-center justify-between gap-2">
-        <button onclick="seedInitialCloudData()" class="bg-mono-black hover:bg-mono-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-2 transition">
+      <div class="p-4 bg-ink-50 border-t border-ink-200 flex flex-wrap items-center justify-between gap-2">
+        <button onclick="seedInitialCloudData()" class="bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold px-4 py-2.5 rounded-lg flex items-center gap-2 transition">
           <i data-lucide="cloud-upload" class="w-4 h-4"></i>
           <span>تهيئة البيانات الأساسية في السحابة</span>
         </button>
 
         <div class="flex items-center gap-2">
-          <button onclick="syncAllFromSupabase(true)" class="bg-white hover:bg-mono-100 text-mono-900 border border-mono-200 text-xs font-bold px-4 py-2.5 rounded-xl">
+          <button onclick="syncAllFromSupabase(true)" class="bg-white hover:bg-ink-100 text-ink-900 border border-ink-200 text-xs font-bold px-4 py-2.5 rounded-lg">
             فحص الاتصال
           </button>
-          <button onclick="closeSqlModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-mono-600 hover:bg-mono-200">
+          <button onclick="closeSqlModal()" class="px-4 py-2.5 rounded-lg text-xs font-bold text-ink-600 hover:bg-ink-200">
             إغلاق
           </button>
         </div>
@@ -962,6 +1034,7 @@ END $$;</pre>
     const SUPABASE_ANON_KEY = 'sb_publishable_ySG3zx8wXg4LakDl-FfPdQ_upy9tY3s';
     const LOCAL_DATA_KEY = 'makhazen_pro_data_v1';
     const LOCAL_SESSION_KEY = 'makhazen_pro_session_v1';
+    const SHOW_DEMO_LOGIN = false; // true لإظهار بيانات الدخول التجريبية في شاشة الدخول
 
     let sb = null;
     try {
@@ -1143,12 +1216,12 @@ END $$;</pre>
       const container = document.getElementById('toast-container');
       const el = document.createElement('div');
       const styles = {
-        dark: 'bg-mono-black text-white border-mono-800',
-        light: 'bg-white text-mono-black border-mono-300',
-        error: 'bg-mono-900 text-white border-mono-black'
+        dark: 'bg-brand-900 text-white border-brand-800',
+        light: 'bg-white text-ink-black border-ink-300',
+        error: 'bg-rose-700 text-white border-rose-800'
       };
       const icon = variant === 'error' ? 'alert-triangle' : 'check-circle-2';
-      el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-bold transition-all duration-300 ${styles[variant] || styles.dark}`;
+      el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-lg border shadow-lg text-xs sm:text-sm font-bold transition-all duration-300 ${styles[variant] || styles.dark}`;
       el.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 shrink-0"></i><span>${msg}</span>`;
       container.appendChild(el);
       safeCreateIcons();
@@ -1179,14 +1252,14 @@ END $$;</pre>
       const loginBadge = document.getElementById('login-cloud-badge');
       if (loginBadge) {
         loginBadge.innerHTML = online
-          ? `<span class="w-1.5 h-1.5 rounded-full bg-mono-black"></span><span>متصل سحابياً</span>`
-          : `<span class="w-1.5 h-1.5 rounded-full bg-mono-400"></span><span>وضع محلي</span>`;
+          ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>متصل سحابياً</span>`
+          : `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>وضع محلي</span>`;
       }
 
       const dot = document.getElementById('cloud-status-dot');
       const txt = document.getElementById('cloud-status-text');
       if (dot && txt) {
-        dot.className = online ? 'w-2 h-2 rounded-full bg-mono-black' : 'w-2 h-2 rounded-full bg-mono-400';
+        dot.className = online ? 'w-2 h-2 rounded-full bg-emerald-500' : 'w-2 h-2 rounded-full bg-amber-500';
         txt.textContent = label || (online ? 'متصل سحابياً (Live)' : 'وضع محلي — بانتظار SQL');
       }
     }
@@ -1270,7 +1343,8 @@ END $$;</pre>
             return true;
           }
           state.currentUser = freshUser;
-          renderAuthenticatedApp();
+          renderSidebarAndPermissions();
+          if (state.activeTab === 'new-transfer') { renderPosCatalog(); renderBuilderLines(); } else { switchTab(state.activeTab); }
         }
 
         if (notify) showToast('تمت المزامنة مع سحابة Supabase بنجاح', 'dark');
@@ -1289,10 +1363,10 @@ END $$;</pre>
       if (!sb || state.realtimeSub) return;
       state.realtimeSub = sb
         .channel('makhazen-pro-realtime')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'transfers' }, () => syncAllFromSupabase(false))
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'inventory' }, () => syncAllFromSupabase(false))
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => syncAllFromSupabase(false))
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'app_users' }, () => syncAllFromSupabase(false))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'transfers' }, scheduleSync)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'inventory' }, scheduleSync)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, scheduleSync)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'app_users' }, scheduleSync)
         .subscribe();
     }
 
@@ -1514,18 +1588,18 @@ END $$;</pre>
       const scopeWrapper = document.getElementById('scope-selector-wrapper');
       if (u.branch_scope === 'all') {
         scopeWrapper.innerHTML = `
-          <select onchange="onScopeChange(this.value)" class="w-full bg-white border border-mono-200 rounded-xl px-3 py-2 text-xs font-bold text-mono-black focus:outline-none focus:ring-2 focus:ring-mono-black">
+          <select onchange="onScopeChange(this.value)" class="w-full bg-white border border-ink-200 rounded-lg px-3 py-2 text-xs font-bold text-ink-black focus:outline-none focus:ring-2 focus:ring-brand-500">
             <option value="all" ${state.activeScope === 'all' ? 'selected' : ''}>جميع الفروع (عرض شامل)</option>
-            ${state.branches.map(b => `<option value="${b.id}" ${state.activeScope === b.id ? 'selected' : ''}>${b.name} (${b.odoo_code})</option>`).join('')}
+            ${state.branches.map(b => `<option value="${esc(b.id)}" ${state.activeScope === b.id ? 'selected' : ''}>${esc(b.name)} (${esc(b.odoo_code)})</option>`).join('')}
           </select>
         `;
       } else {
         const br = getBranchById(u.branch_scope);
         state.activeScope = u.branch_scope;
         scopeWrapper.innerHTML = `
-          <div class="w-full bg-white border border-mono-200 rounded-xl px-3 py-2 flex items-center justify-between">
-            <span class="text-xs font-extrabold text-mono-black">${br.name}</span>
-            <span class="text-[10px] font-mono bg-mono-100 px-1.5 py-0.5 rounded text-mono-600">${br.odoo_code}</span>
+          <div class="w-full bg-white border border-ink-200 rounded-lg px-3 py-2 flex items-center justify-between">
+            <span class="text-xs font-extrabold text-ink-black">${esc(br.name)}</span>
+            <span class="text-[10px] font-mono bg-ink-100 px-1.5 py-0.5 rounded text-ink-600">${esc(br.odoo_code)}</span>
           </div>
         `;
       }
@@ -1536,6 +1610,10 @@ END $$;</pre>
       document.getElementById('nav-inventory').classList.toggle('hidden', !u.perm_view_inventory);
       document.getElementById('nav-odoo-sync').classList.toggle('hidden', !u.perm_import_export);
       document.getElementById('nav-users').classList.toggle('hidden', !u.perm_manage_users);
+      document.getElementById('bn-new-transfer').classList.toggle('hidden', !u.perm_create_transfer);
+      document.getElementById('bn-inventory').classList.toggle('hidden', !u.perm_view_inventory);
+      document.getElementById('bn-odoo-sync').classList.toggle('hidden', !u.perm_import_export);
+      document.getElementById('bn-users').classList.toggle('hidden', !u.perm_manage_users);
 
       // Pending badge count
       const pendingForScope = state.transfers.filter(t =>
@@ -1570,12 +1648,10 @@ END $$;</pre>
         const nav = document.getElementById(`nav-${id}`);
         if (id === tabId) {
           view.classList.remove('hidden');
-          nav.classList.add('bg-mono-black', 'text-white');
-          nav.classList.remove('text-mono-700', 'hover:bg-mono-100');
+          nav.classList.add('nav-active');
         } else {
           view.classList.add('hidden');
-          nav.classList.remove('bg-mono-black', 'text-white');
-          nav.classList.add('text-mono-700', 'hover:bg-mono-100');
+          nav.classList.remove('nav-active');
         }
       });
 
@@ -1584,6 +1660,8 @@ END $$;</pre>
       if (tabId === 'inventory') renderInventoryTab();
       if (tabId === 'odoo-sync') renderOdooSyncTab();
       if (tabId === 'users') renderUsersTab();
+      document.querySelectorAll('.bn-item').forEach(b => b.classList.toggle('on', b.dataset.tab === tabId));
+      window.scrollTo({ top: 0 });
 
       safeCreateIcons();
     }
@@ -1616,40 +1694,40 @@ END $$;</pre>
       const completedTransfers = scopedTransfers.filter(t => t.status === 'completed');
 
       document.getElementById('kpi-strip').innerHTML = `
-        <div class="bg-white border border-mono-200 rounded-2xl p-4">
-          <div class="flex items-center justify-between text-mono-500">
+        <div class="bg-white border border-ink-200 rounded-xl p-4">
+          <div class="flex items-center justify-between text-ink-500">
             <span class="text-xs font-bold">بانتظار استلامك</span>
-            <i data-lucide="inbox" class="w-4 h-4 text-mono-900"></i>
+            <span class="w-8 h-8 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center"><i data-lucide="inbox" class="w-4 h-4"></i></span>
           </div>
-          <p class="text-2xl font-extrabold text-mono-black mt-2">${incomingPending.length}</p>
-          <p class="text-[11px] text-mono-500 mt-0.5">شحنات واردة تحتاج مطابقة</p>
+          <p class="text-2xl font-extrabold text-ink-black mt-2">${incomingPending.length}</p>
+          <p class="text-[11px] text-ink-500 mt-0.5">شحنات واردة تحتاج مطابقة</p>
         </div>
 
-        <div class="bg-white border border-mono-200 rounded-2xl p-4">
-          <div class="flex items-center justify-between text-mono-500">
+        <div class="bg-white border border-ink-200 rounded-xl p-4">
+          <div class="flex items-center justify-between text-ink-500">
             <span class="text-xs font-bold">قيد النقل (صادرة)</span>
-            <i data-lucide="truck" class="w-4 h-4 text-mono-700"></i>
+            <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="truck" class="w-4 h-4"></i></span>
           </div>
-          <p class="text-2xl font-extrabold text-mono-black mt-2">${outgoingPending.length}</p>
-          <p class="text-[11px] text-mono-500 mt-0.5">محجوزة لحين تأكيد الفرع</p>
+          <p class="text-2xl font-extrabold text-ink-black mt-2">${outgoingPending.length}</p>
+          <p class="text-[11px] text-ink-500 mt-0.5">محجوزة لحين تأكيد الفرع</p>
         </div>
 
-        <div class="bg-white border border-mono-200 rounded-2xl p-4">
-          <div class="flex items-center justify-between text-mono-500">
+        <div class="bg-white border border-ink-200 rounded-xl p-4">
+          <div class="flex items-center justify-between text-ink-500">
             <span class="text-xs font-bold">مكتملة (جاهزة لأودو)</span>
-            <i data-lucide="check-circle-2" class="w-4 h-4 text-mono-900"></i>
+            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-4 h-4"></i></span>
           </div>
-          <p class="text-2xl font-extrabold text-mono-black mt-2">${completedTransfers.length}</p>
-          <p class="text-[11px] text-mono-500 mt-0.5">تم استلامها واعتمادها</p>
+          <p class="text-2xl font-extrabold text-ink-black mt-2">${completedTransfers.length}</p>
+          <p class="text-[11px] text-ink-500 mt-0.5">تم استلامها واعتمادها</p>
         </div>
 
-        <div class="bg-white border border-mono-200 rounded-2xl p-4">
-          <div class="flex items-center justify-between text-mono-500">
+        <div class="bg-white border border-ink-200 rounded-xl p-4">
+          <div class="flex items-center justify-between text-ink-500">
             <span class="text-xs font-bold">إجمالي الأصناف المُكوّدة</span>
-            <i data-lucide="layers" class="w-4 h-4 text-mono-700"></i>
+            <span class="w-8 h-8 rounded-lg bg-ink-100 text-ink-500 flex items-center justify-center"><i data-lucide="layers" class="w-4 h-4"></i></span>
           </div>
-          <p class="text-2xl font-extrabold text-mono-black mt-2">${state.products.length}</p>
-          <p class="text-[11px] text-mono-500 mt-0.5">صنف نشط بقاعدة البيانات</p>
+          <p class="text-2xl font-extrabold text-ink-black mt-2">${state.products.length}</p>
+          <p class="text-[11px] text-ink-500 mt-0.5">صنف نشط بقاعدة البيانات</p>
         </div>
       `;
 
@@ -1665,21 +1743,22 @@ END $$;</pre>
           const dst = getBranchById(t.to_branch);
           const units = t.items.reduce((s, i) => s + Number(i.qty), 0);
           return `
-            <div class="bg-mono-50 border border-mono-200 rounded-xl p-4 flex flex-col justify-between gap-3">
+            <div class="bg-ink-50 border border-ink-200 rounded-lg p-4 flex flex-col justify-between gap-3">
               <div>
                 <div class="flex items-center justify-between gap-2 mb-1.5">
-                  <span class="font-mono text-xs font-extrabold text-mono-black">${t.id}</span>
-                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-mono-black text-white">إلى: ${dst.name}</span>
+                  <span class="font-mono text-xs font-extrabold text-ink-black">${esc(t.id)}</span>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-brand-600 text-white">إلى: ${esc(dst.name)}</span>
                 </div>
-                <p class="text-xs text-mono-700">من: <strong>${src.name}</strong> <span class="font-mono text-mono-500">(${src.odoo_code})</span></p>
-                <p class="text-[11px] text-mono-500 mt-1">${t.items.length} صنف (${units} وحدة) • بواسطة ${t.created_by} • ${formatDateTime(t.created_at)}</p>
-                ${t.notes ? `<p class="text-[11px] text-mono-700 bg-white border border-mono-200 rounded-lg px-2.5 py-1.5 mt-2">${t.notes}</p>` : ''}
+                <div class="trk"><i class="on"></i><span>أُرسلت</span><s class="on"></s><i class="now"></i><span>في الطريق</span><s></s><i></i><span>تأكيد الاستلام</span></div>
+                <p class="text-xs text-ink-700">من: <strong>${esc(src.name)}</strong> <span class="font-mono text-ink-500">(${esc(src.odoo_code)})</span></p>
+                <p class="text-[11px] text-ink-500 mt-1">${t.items.length} صنف (${units} وحدة) • بواسطة ${esc(t.created_by)} • ${formatDateTime(t.created_at)}</p>
+                ${t.notes ? `<p class="text-[11px] text-ink-700 bg-white border border-ink-200 rounded-lg px-2.5 py-1.5 mt-2">${esc(t.notes)}</p>` : ''}
               </div>
-              <div class="flex items-center justify-end gap-2 pt-2 border-t border-mono-200">
-                <button onclick="openVoucherModal('${t.id}')" class="px-3 py-1.5 rounded-lg bg-white border border-mono-200 hover:bg-mono-100 text-xs font-bold text-mono-800">
+              <div class="flex items-center justify-end gap-2 pt-2 border-t border-ink-200">
+                <button onclick="openVoucherModal('${esc(t.id)}')" class="px-3 py-1.5 rounded-lg bg-white border border-ink-200 hover:bg-ink-100 text-xs font-bold text-ink-800">
                   معاينة الإذن
                 </button>
-                <button onclick="openReceiptModal('${t.id}')" class="px-3.5 py-1.5 rounded-lg bg-mono-black hover:bg-mono-800 text-white text-xs font-bold flex items-center gap-1.5">
+                <button onclick="openReceiptModal('${esc(t.id)}')" class="px-3.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center gap-1.5">
                   <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
                   <span>مراجعة وتأكيد الاستلام</span>
                 </button>
@@ -1703,7 +1782,7 @@ END $$;</pre>
 
       const tbody = document.getElementById('transfers-tbody');
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-xs text-mono-500">لا توجد تحويلات مطابقة للعرض حالياً.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-xs text-ink-500">لا توجد تحويلات مطابقة للعرض حالياً.</td></tr>`;
         return;
       }
 
@@ -1715,43 +1794,43 @@ END $$;</pre>
 
         let statusHtml = '';
         if (t.status === 'completed') {
-          statusHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-mono-black text-white"><i data-lucide="check" class="w-3 h-3"></i> تم الاستلام</span>`;
+          statusHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"><i data-lucide="check" class="w-3 h-3"></i> تم الاستلام</span>`;
         } else if (t.status === 'pending') {
-          statusHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-mono-100 text-mono-900 border border-mono-300"><i data-lucide="clock" class="w-3 h-3"></i> قيد النقل</span>`;
+          statusHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200"><i data-lucide="clock" class="w-3 h-3"></i> قيد النقل</span>`;
         } else {
-          statusHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white text-mono-500 border border-mono-300 line-through">مرفوض / مرتجع</span>`;
+          statusHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">مرفوض / مرتجع</span>`;
         }
 
         return `
-          <tr class="hover:bg-mono-50 transition">
+          <tr class="hover:bg-ink-50 transition">
             <td class="py-3.5 px-4 whitespace-nowrap">
-              <div class="font-mono text-xs font-extrabold text-mono-black">${t.id}</div>
-              ${t.source_doc && t.source_doc !== t.id ? `<div class="text-[11px] text-mono-500">مرجع: ${t.source_doc}</div>` : ''}
+              <div class="font-mono text-xs font-extrabold text-ink-black">${esc(t.id)}</div>
+              ${t.source_doc && t.source_doc !== t.id ? `<div class="text-[11px] text-ink-500">مرجع: ${esc(t.source_doc)}</div>` : ''}
             </td>
             <td class="py-3.5 px-4 whitespace-nowrap">
-              <div class="text-xs font-bold text-mono-900">${src.name}</div>
-              <div class="text-[10px] font-mono text-mono-500">${src.odoo_code}</div>
+              <div class="text-xs font-bold text-ink-900">${esc(src.name)}</div>
+              <div class="text-[10px] font-mono text-ink-500">${esc(src.odoo_code)}</div>
             </td>
             <td class="py-3.5 px-4 whitespace-nowrap">
-              <div class="text-xs font-bold text-mono-900">${dst.name}</div>
-              <div class="text-[10px] font-mono text-mono-500">${dst.odoo_code}</div>
+              <div class="text-xs font-bold text-ink-900">${esc(dst.name)}</div>
+              <div class="text-[10px] font-mono text-ink-500">${esc(dst.odoo_code)}</div>
             </td>
             <td class="py-3.5 px-4 whitespace-nowrap text-xs">
-              <strong>${t.items.length}</strong> صنف <span class="text-mono-500">(${totalUnits} وحدة)</span>
+              <strong>${t.items.length}</strong> صنف <span class="text-ink-500">(${totalUnits} وحدة)</span>
             </td>
-            <td class="py-3.5 px-4 whitespace-nowrap text-[11px] text-mono-600">
-              <div>أرسلها: <strong class="text-mono-900">${t.created_by || '—'}</strong> <span class="text-mono-400">(${formatDateTime(t.created_at)})</span></div>
-              ${t.received_by ? `<div>استلمها: <strong class="text-mono-900">${t.received_by}</strong> <span class="text-mono-400">(${formatDateTime(t.received_at)})</span></div>` : ''}
+            <td class="py-3.5 px-4 whitespace-nowrap text-[11px] text-ink-600">
+              <div>أرسلها: <strong class="text-ink-900">${t.created_by || '—'}</strong> <span class="text-ink-400">(${formatDateTime(t.created_at)})</span></div>
+              ${t.received_by ? `<div>استلمها: <strong class="text-ink-900">${esc(t.received_by)}</strong> <span class="text-ink-400">(${formatDateTime(t.received_at)})</span></div>` : ''}
             </td>
             <td class="py-3.5 px-4 whitespace-nowrap">${statusHtml}</td>
             <td class="py-3.5 px-4 whitespace-nowrap">
               <div class="flex items-center justify-center gap-1.5">
                 ${canAct ? `
-                  <button onclick="openReceiptModal('${t.id}')" class="px-3 py-1.5 rounded-lg bg-mono-black hover:bg-mono-800 text-white text-[11px] font-bold">
+                  <button onclick="openReceiptModal('${esc(t.id)}')" class="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold">
                     تأكيد / رفض
                   </button>
                 ` : ''}
-                <button onclick="openVoucherModal('${t.id}')" class="px-2.5 py-1.5 rounded-lg bg-mono-100 hover:bg-mono-200 text-mono-900 border border-mono-200 text-[11px] font-bold flex items-center gap-1">
+                <button onclick="openVoucherModal('${esc(t.id)}')" class="px-2.5 py-1.5 rounded-lg bg-ink-100 hover:bg-ink-200 text-ink-900 border border-ink-200 text-[11px] font-bold flex items-center gap-1">
                   <i data-lucide="printer" class="w-3 h-3"></i>
                   <span>PDF</span>
                 </button>
@@ -1773,17 +1852,17 @@ END $$;</pre>
 
       document.getElementById('receipt-modal-sub').textContent = `${tr.id} • أُرسلت بواسطة ${tr.created_by} بتاريخ ${formatDateTime(tr.created_at)}`;
       document.getElementById('receipt-modal-info').innerHTML = `
-        <div><span class="text-mono-500 block">من المخزن:</span><strong class="text-mono-black">${src.name} (${src.odoo_code})</strong></div>
-        <div><span class="text-mono-500 block">إلى المخزن:</span><strong class="text-mono-black">${dst.name} (${dst.odoo_code})</strong></div>
-        ${tr.notes ? `<div class="col-span-2 pt-2 border-t border-mono-200"><span class="text-mono-500">ملاحظة المُرسِل:</span> <strong>${tr.notes}</strong></div>` : ''}
+        <div><span class="text-ink-500 block">من المخزن:</span><strong class="text-ink-black">${esc(src.name)} (${esc(src.odoo_code)})</strong></div>
+        <div><span class="text-ink-500 block">إلى المخزن:</span><strong class="text-ink-black">${esc(dst.name)} (${esc(dst.odoo_code)})</strong></div>
+        ${tr.notes ? `<div class="col-span-2 pt-2 border-t border-ink-200"><span class="text-ink-500">ملاحظة المُرسِل:</span> <strong>${esc(tr.notes)}</strong></div>` : ''}
       `;
 
       document.getElementById('receipt-modal-items').innerHTML = tr.items.map(item => `
         <tr>
-          <td class="py-2.5 px-3 font-mono text-xs font-bold text-mono-800">${item.sku}</td>
-          <td class="py-2.5 px-3 font-semibold text-mono-black">${item.name}</td>
-          <td class="py-2.5 px-3 text-center text-xs text-mono-500">${item.unit}</td>
-          <td class="py-2.5 px-3 text-center font-extrabold text-mono-black">${item.qty}</td>
+          <td class="py-2.5 px-3 font-mono text-xs font-bold text-ink-800">${esc(item.sku)}</td>
+          <td class="py-2.5 px-3 font-semibold text-ink-black">${esc(item.name)}</td>
+          <td class="py-2.5 px-3 text-center text-xs text-ink-500">${esc(item.unit)}</td>
+          <td class="py-2.5 px-3 text-center font-extrabold text-ink-black">${item.qty}</td>
         </tr>
       `).join('');
 
@@ -1797,7 +1876,7 @@ END $$;</pre>
       document.getElementById('receipt-modal').classList.add('hidden');
     }
 
-    async function processTransferReceipt(newStatus) {
+    async function _processReceiptCore(newStatus) {
       const tr = state.transfers.find(t => t.id === state.activeReceiptId);
       if (!tr || tr.status !== 'pending') return;
 
@@ -1861,7 +1940,7 @@ END $$;</pre>
       const srcSelect = document.getElementById('builder-source-branch');
 
       srcSelect.innerHTML = state.branches.map(b =>
-        `<option value="${b.id}">${b.name} (${b.odoo_code})</option>`
+        `<option value="${esc(b.id)}">${esc(b.name)} (${esc(b.odoo_code)})</option>`
       ).join('');
 
       if (u.branch_scope !== 'all') {
@@ -1880,7 +1959,7 @@ END $$;</pre>
       const cats = [...new Set(state.products.map(p => p.category || 'عام'))];
       const catSelect = document.getElementById('pos-category-filter');
       catSelect.innerHTML = `<option value="ALL">كل التصنيفات (${state.products.length})</option>` +
-        cats.map(c => `<option value="${c}">${c}</option>`).join('');
+        cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
 
       syncBuilderDestinations();
       renderPosCatalog();
@@ -1894,7 +1973,7 @@ END $$;</pre>
 
       const targets = state.branches.filter(b => b.id !== srcId);
       dstSelect.innerHTML = targets.map(b =>
-        `<option value="${b.id}">${b.name} (${b.odoo_code})</option>`
+        `<option value="${esc(b.id)}">${esc(b.name)} (${esc(b.odoo_code)})</option>`
       ).join('');
 
       if (targets.some(b => b.id === prevDst)) {
@@ -1944,7 +2023,7 @@ END $$;</pre>
       });
 
       if (filtered.length === 0) {
-        grid.innerHTML = `<div class="col-span-full py-10 text-center text-xs text-mono-500">لا توجد أصناف مطابقة للبحث.</div>`;
+        grid.innerHTML = `<div class="col-span-full py-10 text-center text-xs text-ink-500">لا توجد أصناف مطابقة للبحث.</div>`;
         return;
       }
 
@@ -1952,23 +2031,23 @@ END $$;</pre>
         const avail = getRemainingAvailable(p.sku, srcId);
         const disabled = avail <= 0;
         return `
-          <div class="border border-mono-200 rounded-xl p-3.5 flex flex-col justify-between gap-3 transition ${disabled ? 'bg-mono-50 opacity-60' : 'bg-white hover:border-mono-black'}">
+          <div class="border border-ink-200 rounded-lg p-3.5 flex flex-col justify-between gap-3 transition ${disabled ? 'bg-ink-50 opacity-60' : 'bg-white hover:border-brand-500'}">
             <div>
               <div class="flex items-center justify-between gap-2 mb-1">
-                <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-mono-100 text-mono-800">${p.sku}</span>
-                <span class="text-[11px] font-extrabold ${avail > 0 ? 'text-mono-black' : 'text-mono-400'}">متاح: ${avail} ${p.unit}</span>
+                <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-ink-100 text-ink-800">${esc(p.sku)}</span>
+                <span class="text-[11px] font-extrabold ${avail > 0 ? 'text-ink-black' : 'text-ink-400'}">متاح: ${avail} ${esc(p.unit)}</span>
               </div>
-              <p class="text-xs font-bold text-mono-900 leading-snug line-clamp-2">${p.name}</p>
+              <p class="text-xs font-bold text-ink-900 leading-snug line-clamp-2">${esc(p.name)}</p>
             </div>
 
-            <div class="flex items-center gap-1.5 pt-2 border-t border-mono-100">
-              <button type="button" ${disabled ? 'disabled' : ''} onclick="quickAddPosItem('${p.sku}', 1)" class="flex-1 py-1.5 rounded-lg bg-mono-black hover:bg-mono-800 disabled:bg-mono-200 text-white disabled:text-mono-400 text-[11px] font-bold transition">
+            <div class="flex items-center gap-1.5 pt-2 border-t border-ink-100">
+              <button type="button" ${disabled ? 'disabled' : ''} onclick="quickAddPosItem('${esc(p.sku)}', 1)" class="flex-1 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 disabled:bg-ink-200 text-white disabled:text-ink-400 text-[11px] font-bold transition">
                 +1
               </button>
-              <button type="button" ${avail < 5 ? 'disabled' : ''} onclick="quickAddPosItem('${p.sku}', 5)" class="flex-1 py-1.5 rounded-lg bg-mono-100 hover:bg-mono-200 disabled:opacity-40 text-mono-900 text-[11px] font-bold border border-mono-200 transition">
+              <button type="button" ${avail < 5 ? 'disabled' : ''} onclick="quickAddPosItem('${esc(p.sku)}', 5)" class="flex-1 py-1.5 rounded-lg bg-ink-100 hover:bg-ink-200 disabled:opacity-40 text-ink-900 text-[11px] font-bold border border-ink-200 transition">
                 +5
               </button>
-              <button type="button" ${disabled ? 'disabled' : ''} onclick="quickAddPosItem('${p.sku}', ${avail})" class="px-2.5 py-1.5 rounded-lg bg-mono-100 hover:bg-mono-200 disabled:opacity-40 text-mono-800 text-[11px] font-bold border border-mono-200 transition">
+              <button type="button" ${disabled ? 'disabled' : ''} onclick="quickAddPosItem('${esc(p.sku)}', ${avail})" class="px-2.5 py-1.5 rounded-lg bg-ink-100 hover:bg-ink-200 disabled:opacity-40 text-ink-800 text-[11px] font-bold border border-ink-200 transition">
                 الكل
               </button>
             </div>
@@ -2043,7 +2122,7 @@ END $$;</pre>
 
       if (state.builderLines.length === 0) {
         container.innerHTML = `
-          <div class="py-8 text-center text-xs text-mono-400 border border-dashed border-mono-200 rounded-xl">
+          <div class="py-8 text-center text-xs text-ink-400 border border-dashed border-ink-200 rounded-lg">
             اختر الأصناف من الكتالوج لإضافتها هنا
           </div>
         `;
@@ -2055,15 +2134,15 @@ END $$;</pre>
         const prod = state.products.find(p => p.sku === line.sku);
         const maxAvail = prod ? Number(prod.stock[srcId] || 0) : line.qty;
         return `
-          <div class="flex items-center justify-between gap-2 bg-mono-50 border border-mono-200 rounded-xl p-2.5">
+          <div class="flex items-center justify-between gap-2 bg-ink-50 border border-ink-200 rounded-lg p-2.5">
             <div class="min-w-0 flex-1">
-              <div class="font-mono text-[10px] font-bold text-mono-500">${line.sku} • الحد: ${maxAvail}</div>
-              <div class="text-xs font-bold text-mono-black truncate">${line.name}</div>
+              <div class="font-mono text-[10px] font-bold text-ink-500">${esc(line.sku)} • الحد: ${maxAvail}</div>
+              <div class="text-xs font-bold text-ink-black truncate">${esc(line.name)}</div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <input type="number" min="1" max="${maxAvail}" step="any" value="${line.qty}" onchange="updateBuilderLineQty('${line.sku}', this.value)" class="w-16 bg-white border border-mono-300 rounded-lg py-1 px-1.5 text-center text-xs font-extrabold text-mono-black focus:outline-none focus:ring-2 focus:ring-mono-black" />
-              <span class="text-[11px] text-mono-500 w-8 text-center">${line.unit}</span>
-              <button type="button" onclick="removeBuilderLine('${line.sku}')" class="p-1 text-mono-400 hover:text-mono-black">
+              <input type="number" min="1" max="${maxAvail}" step="any" value="${line.qty}" onchange="updateBuilderLineQty('${esc(line.sku)}', this.value)" class="w-16 bg-white border border-ink-300 rounded-lg py-1 px-1.5 text-center text-xs font-extrabold text-ink-black focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              <span class="text-[11px] text-ink-500 w-8 text-center">${esc(line.unit)}</span>
+              <button type="button" onclick="removeBuilderLine('${esc(line.sku)}')" class="p-1 text-ink-400 hover:text-ink-black">
                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
               </button>
             </div>
@@ -2101,6 +2180,7 @@ END $$;</pre>
       }
 
       state.isSubmittingTransfer = true;
+      const deducted = [];
       const btn = document.getElementById('builder-submit-btn');
       btn.disabled = true;
 
@@ -2114,6 +2194,7 @@ END $$;</pre>
           if (prod) {
             const nextQty = Number(prod.stock[srcId]) - Number(line.qty);
             prod.stock[srcId] = nextQty;
+            deducted.push({ sku: line.sku, qty: Number(line.qty) });
             await upsertCloudInventoryCell(srcId, line.sku, nextQty);
           }
         }
@@ -2145,6 +2226,11 @@ END $$;</pre>
         showToast(`تم إرسال التحويل ${newId} إلى ${getBranchById(dstId).name} بانتظار تأكيد الاستلام`, 'dark');
       } catch (err) {
         console.error('Submit transfer error:', err);
+        for (const d of deducted) {
+          const p = state.products.find(x => x.sku === d.sku);
+          if (p) { p.stock[srcId] = Number(p.stock[srcId] || 0) + d.qty; try { await upsertCloudInventoryCell(srcId, d.sku, p.stock[srcId]); } catch (_) {} }
+        }
+        persistLocalState();
         showToast('حدث خطأ أثناء إرسال التحويل: ' + (err.message || ''), 'error');
       } finally {
         state.isSubmittingTransfer = false;
@@ -2174,11 +2260,11 @@ END $$;</pre>
         : state.branches.filter(b => b.id === scope);
 
       document.getElementById('inventory-thead').innerHTML = `
-        <tr class="bg-mono-50 text-mono-600 text-[11px] font-bold border-b border-mono-200">
+        <tr class="bg-ink-50 text-ink-600 text-[11px] font-bold border-b border-ink-200">
           <th class="py-3 px-4">كود الصنف (SKU)</th>
           <th class="py-3 px-4">اسم الصنف</th>
           <th class="py-3 px-4 text-center">الوحدة</th>
-          ${visibleBranches.map(b => `<th class="py-3 px-4 text-center">${b.name}</th>`).join('')}
+          ${visibleBranches.map(b => `<th class="py-3 px-4 text-center">${esc(b.name)}</th>`).join('')}
           <th class="py-3 px-4 text-center">قيد النقل</th>
           <th class="py-3 px-4 text-center">الإجمالي</th>
         </tr>
@@ -2195,7 +2281,7 @@ END $$;</pre>
 
       const tbody = document.getElementById('inventory-tbody');
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="${visibleBranches.length + 5}" class="py-10 text-center text-xs text-mono-500">لا توجد أصناف مطابقة للبحث.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${visibleBranches.length + 5}" class="py-10 text-center text-xs text-ink-500">لا توجد أصناف مطابقة للبحث.</td></tr>`;
         return;
       }
 
@@ -2204,21 +2290,21 @@ END $$;</pre>
         const scopeTotal = visibleBranches.reduce((s, b) => s + Number(p.stock[b.id] || 0), 0);
 
         return `
-          <tr class="hover:bg-mono-50 transition">
-            <td class="py-3 px-4 font-mono text-xs font-extrabold text-mono-black whitespace-nowrap">${p.sku}</td>
-            <td class="py-3 px-4 font-semibold text-mono-900">${p.name}</td>
-            <td class="py-3 px-4 text-center text-xs text-mono-500">${p.unit}</td>
+          <tr class="hover:bg-ink-50 transition">
+            <td class="py-3 px-4 font-mono text-xs font-extrabold text-ink-black whitespace-nowrap">${esc(p.sku)}</td>
+            <td class="py-3 px-4 font-semibold text-ink-900">${esc(p.name)}</td>
+            <td class="py-3 px-4 text-center text-xs text-ink-500">${esc(p.unit)}</td>
             ${visibleBranches.map(b => {
               const val = Number(p.stock[b.id] || 0);
               const badge = val === 0
-                ? 'bg-mono-200 text-mono-600'
+                ? 'bg-rose-50 text-rose-700'
                 : val < 20
-                ? 'bg-mono-100 text-mono-900 border border-mono-300'
-                : 'text-mono-900';
+                ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                : 'text-ink-900';
               return `<td class="py-3 px-4 text-center font-bold"><span class="px-2 py-0.5 rounded-md text-xs ${badge}">${val}</span></td>`;
             }).join('')}
-            <td class="py-3 px-4 text-center text-xs font-bold text-mono-600">${inTransit > 0 ? inTransit : '—'}</td>
-            <td class="py-3 px-4 text-center font-extrabold text-mono-black">${scopeTotal + (scope === 'all' ? inTransit : 0)}</td>
+            <td class="py-3 px-4 text-center text-xs font-bold text-ink-600">${inTransit > 0 ? inTransit : '—'}</td>
+            <td class="py-3 px-4 text-center font-extrabold text-ink-black">${scopeTotal + (scope === 'all' ? inTransit : 0)}</td>
           </tr>
         `;
       }).join('');
@@ -2251,15 +2337,15 @@ END $$;</pre>
     function renderOdooSyncTab() {
       const grid = document.getElementById('branch-odoo-settings-grid');
       grid.innerHTML = state.branches.map(b => `
-        <div class="bg-mono-50 border border-mono-200 rounded-xl p-3.5 space-y-2">
-          <div class="text-xs font-extrabold text-mono-black">${b.name}</div>
+        <div class="bg-ink-50 border border-ink-200 rounded-lg p-3.5 space-y-2">
+          <div class="text-xs font-extrabold text-ink-black">${esc(b.name)}</div>
           <div>
-            <label class="block text-[10px] font-bold text-mono-500 mb-0.5">كود الموقع (Odoo Location)</label>
-            <input type="text" id="odoo-code-${b.id}" value="${b.odoo_code}" dir="ltr" class="w-full bg-white border border-mono-200 rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-mono-black focus:outline-none focus:ring-2 focus:ring-mono-black" />
+            <label class="block text-[10px] font-bold text-ink-500 mb-0.5">كود الموقع (Odoo Location)</label>
+            <input type="text" id="odoo-code-${esc(b.id)}" value="${esc(b.odoo_code)}" dir="ltr" class="w-full bg-white border border-ink-200 rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-ink-black focus:outline-none focus:ring-2 focus:ring-brand-500" />
           </div>
           <div>
-            <label class="block text-[10px] font-bold text-mono-500 mb-0.5">نوع العملية (Operation Type)</label>
-            <input type="text" id="odoo-op-${b.id}" value="${b.operation_type}" class="w-full bg-white border border-mono-200 rounded-lg px-2.5 py-1.5 text-xs text-mono-800 focus:outline-none focus:ring-2 focus:ring-mono-black" />
+            <label class="block text-[10px] font-bold text-ink-500 mb-0.5">نوع العملية (Operation Type)</label>
+            <input type="text" id="odoo-op-${esc(b.id)}" value="${b.operation_type}" class="w-full bg-white border border-ink-200 rounded-lg px-2.5 py-1.5 text-xs text-ink-800 focus:outline-none focus:ring-2 focus:ring-brand-500" />
           </div>
         </div>
       `).join('');
@@ -2468,28 +2554,28 @@ END $$;</pre>
         if (u.perm_manage_users)    perms.push('إدارة الحسابات');
 
         return `
-          <tr class="hover:bg-mono-50 transition">
-            <td class="py-3.5 px-4 font-bold text-mono-black">${u.full_name}</td>
-            <td class="py-3.5 px-4 font-mono text-xs text-mono-700">${u.username}</td>
-            <td class="py-3.5 px-4 text-xs font-semibold text-mono-800">${scopeLabel}</td>
+          <tr class="hover:bg-ink-50 transition">
+            <td class="py-3.5 px-4 font-bold text-ink-black">${esc(u.full_name)}</td>
+            <td class="py-3.5 px-4 font-mono text-xs text-ink-700">${esc(u.username)}</td>
+            <td class="py-3.5 px-4 text-xs font-semibold text-ink-800">${esc(scopeLabel)}</td>
             <td class="py-3.5 px-4">
               <div class="flex flex-wrap gap-1">
-                ${perms.map(p => `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-mono-100 text-mono-800 border border-mono-200">${p}</span>`).join('')}
+                ${perms.map(p => `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-ink-100 text-ink-800 border border-ink-200">${p}</span>`).join('')}
               </div>
             </td>
             <td class="py-3.5 px-4 whitespace-nowrap">
-              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${u.is_active ? 'bg-mono-black text-white' : 'bg-mono-200 text-mono-600'}">
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${u.is_active ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-ink-100 text-ink-500 border border-ink-200'}">
                 ${u.is_active ? 'نشط' : 'موقوف'}
               </span>
             </td>
             <td class="py-3.5 px-4 whitespace-nowrap">
               <div class="flex items-center justify-center gap-1.5">
-                <button onclick="openUserModal('${u.id}')" class="px-2.5 py-1 rounded-lg bg-mono-100 hover:bg-mono-200 text-mono-900 text-[11px] font-bold">تعديل</button>
+                <button onclick="openUserModal('${esc(u.id)}')" class="px-2.5 py-1 rounded-lg bg-ink-100 hover:bg-ink-200 text-ink-900 text-[11px] font-bold">تعديل</button>
                 ${u.username !== 'admin' ? `
-                  <button onclick="toggleUserActiveStatus('${u.id}')" class="px-2.5 py-1 rounded-lg border border-mono-200 hover:bg-mono-100 text-mono-700 text-[11px] font-bold">
+                  <button onclick="toggleUserActiveStatus('${esc(u.id)}')" class="px-2.5 py-1 rounded-lg border border-ink-200 hover:bg-ink-100 text-ink-700 text-[11px] font-bold">
                     ${u.is_active ? 'إيقاف' : 'تفعيل'}
                   </button>
-                  <button onclick="deleteUserAccount('${u.id}')" class="p-1 text-mono-400 hover:text-mono-black" title="حذف الحساب">
+                  <button onclick="deleteUserAccount('${esc(u.id)}')" class="p-1 text-ink-400 hover:text-ink-black" title="حذف الحساب">
                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                   </button>
                 ` : ''}
@@ -2635,81 +2721,81 @@ END $$;</pre>
         : 'قيد النقل (بانتظار الاستلام)';
 
       document.getElementById('print-voucher-area').innerHTML = `
-        <div class="flex items-start justify-between border-b-2 border-mono-black pb-4">
+        <div class="flex items-start justify-between border-b-2 border-brand-800 pb-4">
           <div>
-            <h2 class="text-xl font-extrabold text-mono-black">إذن تحويل مخزني داخلي</h2>
-            <p class="text-xs text-mono-500 mt-1">مستند صرف واستلام بضاعة — متوافق مع Odoo ERP</p>
+            <h2 class="text-xl font-extrabold text-ink-black">إذن تحويل مخزني داخلي</h2>
+            <p class="text-xs text-ink-500 mt-1">مستند صرف واستلام بضاعة — متوافق مع Odoo ERP</p>
           </div>
           <div class="text-left">
-            <div class="text-lg font-extrabold font-mono text-mono-black">${tr.id}</div>
-            <div class="text-xs font-bold mt-1 text-mono-700">${stLabel}</div>
+            <div class="text-lg font-extrabold font-mono text-ink-black">${esc(tr.id)}</div>
+            <div class="text-xs font-bold mt-1 text-ink-700">${stLabel}</div>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-4 bg-mono-50 p-4 rounded-xl border border-mono-200 text-xs">
+        <div class="grid grid-cols-2 gap-4 bg-ink-50 p-4 rounded-lg border border-ink-200 text-xs">
           <div>
-            <span class="text-mono-500 block">الموقع المصدري (من):</span>
-            <strong class="text-sm text-mono-black">${src.name}</strong>
-            <span class="font-mono text-mono-500 block mt-0.5">${src.odoo_code}</span>
+            <span class="text-ink-500 block">الموقع المصدري (من):</span>
+            <strong class="text-sm text-ink-black">${esc(src.name)}</strong>
+            <span class="font-mono text-ink-500 block mt-0.5">${esc(src.odoo_code)}</span>
           </div>
           <div>
-            <span class="text-mono-500 block">الموقع الوجهة (إلى):</span>
-            <strong class="text-sm text-mono-black">${dst.name}</strong>
-            <span class="font-mono text-mono-500 block mt-0.5">${dst.odoo_code}</span>
+            <span class="text-ink-500 block">الموقع الوجهة (إلى):</span>
+            <strong class="text-sm text-ink-black">${esc(dst.name)}</strong>
+            <span class="font-mono text-ink-500 block mt-0.5">${esc(dst.odoo_code)}</span>
           </div>
           <div>
-            <span class="text-mono-500 block">المُرسِل وتاريخ الصرف:</span>
+            <span class="text-ink-500 block">المُرسِل وتاريخ الصرف:</span>
             <strong>${tr.created_by || '—'} • ${formatDateTime(tr.created_at)}</strong>
           </div>
           <div>
-            <span class="text-mono-500 block">المُستلِم وتاريخ الاستلام:</span>
-            <strong>${tr.received_by ? `${tr.received_by} • ${formatDateTime(tr.received_at)}` : 'بانتظار تأكيد الفرع'}</strong>
+            <span class="text-ink-500 block">المُستلِم وتاريخ الاستلام:</span>
+            <strong>${tr.received_by ? `${esc(tr.received_by)} • ${formatDateTime(tr.received_at)}` : 'بانتظار تأكيد الفرع'}</strong>
           </div>
-          ${tr.notes ? `<div class="col-span-2"><span class="text-mono-500">ملاحظة الإرسال:</span> <strong>${tr.notes}</strong></div>` : ''}
-          ${tr.receiver_note ? `<div class="col-span-2"><span class="text-mono-500">ملاحظة المستلم:</span> <strong>${tr.receiver_note}</strong></div>` : ''}
+          ${tr.notes ? `<div class="col-span-2"><span class="text-ink-500">ملاحظة الإرسال:</span> <strong>${esc(tr.notes)}</strong></div>` : ''}
+          ${tr.receiver_note ? `<div class="col-span-2"><span class="text-ink-500">ملاحظة المستلم:</span> <strong>${esc(tr.receiver_note)}</strong></div>` : ''}
         </div>
 
-        <table class="w-full text-right border-collapse border border-mono-300 text-xs sm:text-sm">
+        <table class="w-full text-right border-collapse border border-ink-300 text-xs sm:text-sm">
           <thead>
-            <tr class="bg-mono-100 text-mono-black text-xs font-bold">
-              <th class="border border-mono-300 py-2.5 px-3 text-center">#</th>
-              <th class="border border-mono-300 py-2.5 px-3">كود الصنف (SKU)</th>
-              <th class="border border-mono-300 py-2.5 px-3">اسم الصنف</th>
-              <th class="border border-mono-300 py-2.5 px-3 text-center">الوحدة</th>
-              <th class="border border-mono-300 py-2.5 px-3 text-center">الكمية المُحوَّلة</th>
+            <tr class="bg-ink-100 text-ink-black text-xs font-bold">
+              <th class="border border-ink-300 py-2.5 px-3 text-center">#</th>
+              <th class="border border-ink-300 py-2.5 px-3">كود الصنف (SKU)</th>
+              <th class="border border-ink-300 py-2.5 px-3">اسم الصنف</th>
+              <th class="border border-ink-300 py-2.5 px-3 text-center">الوحدة</th>
+              <th class="border border-ink-300 py-2.5 px-3 text-center">الكمية المُحوَّلة</th>
             </tr>
           </thead>
           <tbody>
             ${tr.items.map((item, idx) => `
               <tr>
-                <td class="border border-mono-300 py-2 px-3 text-center text-xs">${idx + 1}</td>
-                <td class="border border-mono-300 py-2 px-3 font-mono text-xs font-bold">${item.sku}</td>
-                <td class="border border-mono-300 py-2 px-3 font-semibold">${item.name}</td>
-                <td class="border border-mono-300 py-2 px-3 text-center text-xs">${item.unit}</td>
-                <td class="border border-mono-300 py-2 px-3 text-center font-extrabold">${item.qty}</td>
+                <td class="border border-ink-300 py-2 px-3 text-center text-xs">${idx + 1}</td>
+                <td class="border border-ink-300 py-2 px-3 font-mono text-xs font-bold">${esc(item.sku)}</td>
+                <td class="border border-ink-300 py-2 px-3 font-semibold">${esc(item.name)}</td>
+                <td class="border border-ink-300 py-2 px-3 text-center text-xs">${esc(item.unit)}</td>
+                <td class="border border-ink-300 py-2 px-3 text-center font-extrabold">${item.qty}</td>
               </tr>
             `).join('')}
           </tbody>
           <tfoot>
-            <tr class="bg-mono-50 font-bold text-xs">
-              <td colspan="4" class="border border-mono-300 py-2.5 px-3 text-left">إجمالي الوحدات:</td>
-              <td class="border border-mono-300 py-2.5 px-3 text-center text-sm">${totalUnits}</td>
+            <tr class="bg-ink-50 font-bold text-xs">
+              <td colspan="4" class="border border-ink-300 py-2.5 px-3 text-left">إجمالي الوحدات:</td>
+              <td class="border border-ink-300 py-2.5 px-3 text-center text-sm">${totalUnits}</td>
             </tr>
           </tfoot>
         </table>
 
-        <div class="grid grid-cols-3 gap-6 pt-8 text-center text-xs text-mono-600">
+        <div class="grid grid-cols-3 gap-6 pt-8 text-center text-xs text-ink-600">
           <div>
-            <p class="font-bold text-mono-black mb-8">توقيع أمين المخزن المُرسِل</p>
-            <div class="border-t border-dashed border-mono-400 pt-1">${src.name}</div>
+            <p class="font-bold text-ink-black mb-8">توقيع أمين المخزن المُرسِل</p>
+            <div class="border-t border-dashed border-ink-400 pt-1">${esc(src.name)}</div>
           </div>
           <div>
-            <p class="font-bold text-mono-black mb-8">توقيع السائق / المندوب</p>
-            <div class="border-t border-dashed border-mono-400 pt-1">الاسم والتوقيع</div>
+            <p class="font-bold text-ink-black mb-8">توقيع السائق / المندوب</p>
+            <div class="border-t border-dashed border-ink-400 pt-1">الاسم والتوقيع</div>
           </div>
           <div>
-            <p class="font-bold text-mono-black mb-8">توقيع المستلم بالفرع</p>
-            <div class="border-t border-dashed border-mono-400 pt-1">${dst.name}</div>
+            <p class="font-bold text-ink-black mb-8">توقيع المستلم بالفرع</p>
+            <div class="border-t border-dashed border-ink-400 pt-1">${esc(dst.name)}</div>
           </div>
         </div>
       `;
@@ -2752,7 +2838,33 @@ END $$;</pre>
     // =========================================================================
     // 14. BOOTSTRAP ON LOAD
     // =========================================================================
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    let _syncTimer = null;
+    function scheduleSync() { clearTimeout(_syncTimer); _syncTimer = setTimeout(() => syncAllFromSupabase(false), 700); }
+    async function processTransferReceipt(status) {
+      if (state.busyReceipt) return;
+      state.busyReceipt = true;
+      const ids = ['btn-confirm-transfer', 'btn-reject-transfer'];
+      const setBtns = v => ids.forEach(i => { const b = document.getElementById(i); if (b) b.disabled = v; });
+      setBtns(true);
+      try { await _processReceiptCore(status); }
+      catch (err) { console.error(err); showToast('تعذّر إتمام العملية. حدّث الصفحة وحاول مرة أخرى', 'error'); }
+      finally { state.busyReceipt = false; setBtns(false); }
+    }
+    window.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      closeReceiptModal(); closeVoucherModal(); closeUserModal(); closeChangePasswordModal(); closeSqlModal();
+    });
+    window.addEventListener('unhandledrejection', e => console.error('Unhandled:', e.reason));
+
     window.addEventListener('DOMContentLoaded', async () => {
+      if (SHOW_DEMO_LOGIN) document.getElementById('demo-login-box').classList.remove('hidden');
+      ['receipt-modal', 'voucher-modal', 'sql-modal', 'password-modal'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('mousedown', e => { if (e.target === el) el.classList.add('hidden'); });
+      });
       loadLocalState();
       safeCreateIcons();
       restoreSavedSession();
