@@ -253,19 +253,16 @@
 
         <div class="flex items-center gap-2">
           <!-- Cloud Status Pill -->
-          <button onclick="openSqlModal()" id="cloud-status-btn" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold bg-ink-100 text-ink-700 border border-ink-200 hover:bg-ink-200 transition">
+          <div id="cloud-status-btn" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold bg-ink-100 text-ink-700 border border-ink-200">
             <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-ink-500"></span>
             <span id="cloud-status-text" class="hidden sm:inline">جاري الاتصال...</span>
-          </button>
+          </div>
 
           <button onclick="syncAllFromSupabase(true)" title="مزامنة فورية" class="p-2 rounded-lg bg-ink-100 hover:bg-ink-200 text-ink-900 border border-ink-200 transition">
             <i data-lucide="refresh-cw" id="manual-sync-icon" class="w-4 h-4"></i>
           </button>
 
-          <button onclick="openSqlModal()" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition">
-            <i data-lucide="database" class="w-3.5 h-3.5"></i>
-            <span>إعداد SQL</span>
-          </button>
+
         </div>
       </header>
 
