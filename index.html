@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام التحويلات المخزنية المتكامل | Odoo ERP Sync</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Cairo & IBM Plex Sans Arabic for crisp Arabic UI -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- SheetJS (xlsx) for native Excel (.xlsx / .xls / .csv) Import & Export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+          colors: {
+            sand: {
+              50: '#FAF8F5',
+              100: '#F4EFE8',
+              200: '#E8DFD3',
+              300: '#D6C6B2',
+            },
+            caramel: {
+              500: '#C7873B',
+              600: '#B07229',
+              700: '#8F5A1D',
+              50: '#FBF5EE',
+              100: '#F5E6D3',
+            },
+            charcoal: {
+              800: '#2C2621',
+              900: '#1E1A16',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FAF8F5;
+      color: #2C2621;
+      font-family: 'IBM Plex Sans Arabic', sans-serif;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F4EFE8;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D6C6B2;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #C7873B;
+    }
+
+    /* Print Styles for Delivery Voucher (PDF / Print) */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-voucher-area, #print-voucher-area * {
+        visibility: visible;
+      }
+      #print-voucher-area {
+        position: fixed;
+        inset: 0;
+        background: white !important;
+        padding: 24px !important;
+        z-index: 9999;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-caramel-100 selection:text-caramel-700">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="bg-white border-b border-sand-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+        <!-- Brand & Title -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-caramel-500 text-white flex items-center justify-center shadow-sm">
+              <i data-lucide="arrow-left-right" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h1 class="text-lg font-bold text-charcoal-900 leading-tight">مخازن برو — التحويلات المخزنية</h1>
+                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-caramel-50 text-caramel-700 border border-caramel-100">
+                  Odoo Ready
+                </span>
+              </div>
+              <p class="text-xs text-stone-500">إدارة ومطابقة التحويلات الداخلية وتأكيد الاستلام بين الفروع</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Role / Branch Switcher -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3 bg-sand-100 p-1.5 rounded-xl border border-sand-200">
+          <div class="flex items-center gap-1.5 px-2 text-xs font-semibold text-stone-600">
+            <i data-lucide="user-check" class="w-4 h-4 text-caramel-600"></i>
+            <span>الدخول بصفة:</span>
+          </div>
+          <select id="role-switcher" onchange="handleRoleChange(this.value)" class="bg-white text-charcoal-900 text-sm font-semibold rounded-lg px-3 py-1.5 border border-sand-200 focus:outline-none focus:ring-2 focus:ring-caramel-500 cursor-pointer">
+            <option value="ADMIN">المسؤول العام (مسؤول النظام وأودو)</option>
+            <option value="MAIN">أمين المخزن الرئيسي (WH/Stock)</option>
+            <option value="HMD">مدير فرع الحمدانية (HMD26/Stock)</option>
+            <option value="SMR">مدير فرع السامر (SMR/Stock)</option>
+            <option value="TBK">مدير فرع تبوك (TBK/Stock)</option>
+            <option value="RYD">مدير فرع الرياض (RYD/Stock)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1 overflow-x-auto pb-1 pt-1 border-t border-sand-100 text-sm font-medium">
+        <button onclick="switchTab('transfers')" id="tab-btn-transfers" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl border-b-2 transition-colors whitespace-nowrap">
+          <i data-lucide="truck" class="w-4 h-4"></i>
+          <span>التحويلات والاستلام</span>
+          <span id="pending-badge" class="hidden bg-amber-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+        </button>
+
+        <button onclick="switchTab('new-transfer')" id="tab-btn-new-transfer" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl border-b-2 transition-colors whitespace-nowrap">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span>إنشاء تحويل جديد</span>
+        </button>
+
+        <button onclick="switchTab('inventory')" id="tab-btn-inventory" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl border-b-2 transition-colors whitespace-nowrap">
+          <i data-lucide="boxes" class="w-4 h-4"></i>
+          <span>أرصدة المخازن</span>
+        </button>
+
+        <button onclick="switchTab('odoo-sync')" id="tab-btn-odoo-sync" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl border-b-2 transition-colors whitespace-nowrap">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+          <span>استيراد الأرصدة وتصدير Odoo</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- Role Context Banner -->
+    <div id="role-banner" class="mb-6 bg-white rounded-2xl p-4 border border-sand-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <!-- Populated dynamically -->
+    </div>
+
+    <!-- KPI Summary Cards -->
+    <div id="kpi-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <!-- Populated dynamically -->
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: TRANSFERS & RECEIVING (التحويلات وتأكيد الاستلام) -->
+    <!-- ========================================================= -->
+    <section id="view-transfers" class="space-y-6">
+      <!-- Action Needed: Incoming Transfers awaiting confirmation -->
+      <div id="incoming-pending-section" class="hidden bg-amber-50/80 border border-amber-200 rounded-2xl p-5 shadow-xs">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center">
+              <i data-lucide="package-check" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-amber-950">تحويلات واردة بانتظار تأكيد الاستلام</h2>
+              <p class="text-xs text-amber-800">لن تضاف الكميات إلى رصيد فرعك إلا بعد مطابقة البضاعة والضغط على "تأكيد الاستلام"</p>
+            </div>
+          </div>
+        </div>
+        <div id="incoming-pending-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- All / Filtered Transfers Log -->
+      <div class="bg-white rounded-2xl border border-sand-200 shadow-xs overflow-hidden">
+        <div class="p-5 border-b border-sand-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base font-bold text-charcoal-900">سجل التحويلات المخزنية</h2>
+            <p class="text-xs text-stone-500">متابعة حالة الإرسال والاستلام وطباعة أذون الصرف</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="filter-status" onchange="renderTransfersView()" class="bg-sand-50 border border-sand-200 text-sm rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-caramel-500">
+              <option value="ALL">كل الحالات</option>
+              <option value="PENDING">بانتظار تأكيد الاستلام (قيد النقل)</option>
+              <option value="CONFIRMED">تم الاستلام (مكتمل)</option>
+              <option value="CANCELLED">ملغي</option>
+            </select>
+            <button onclick="switchTab('new-transfer')" class="bg-caramel-500 hover:bg-caramel-600 text-white text-sm font-semibold px-4 py-2 rounded-xl flex items-center gap-2 transition shadow-xs">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>تحويل جديد</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-right border-collapse">
+            <thead>
+              <tr class="bg-sand-100/70 text-stone-600 text-xs font-bold border-b border-sand-200">
+                <th class="py-3.5 px-4">رقم المستند</th>
+                <th class="py-3.5 px-4">التاريخ والوقت</th>
+                <th class="py-3.5 px-4">من (الموقع المصدري)</th>
+                <th class="py-3.5 px-4">إلى (الموقع الوجهة)</th>
+                <th class="py-3.5 px-4">عدد الأصناف / الكمية</th>
+                <th class="py-3.5 px-4">الحالة</th>
+                <th class="py-3.5 px-4 text-center">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="transfers-table-body" class="divide-y divide-sand-100 text-sm">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: CREATE NEW TRANSFER (إنشاء طلب تحويل مخزني)        -->
+    <!-- ========================================================= -->
+    <section id="view-new-transfer" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-sand-200 shadow-xs p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-sand-200">
+          <div>
+            <h2 class="text-lg font-bold text-charcoal-900">إنشاء إذن تحويل مخزني داخلي</h2>
+            <p class="text-xs text-stone-500 mt-0.5">يتم التحقق تلقائياً من الرصيد الفعلي المتاح في المخزن المُحوِّل لمنع أي عجز أو خطأ</p>
+          </div>
+          <div class="bg-sand-100 px-3 py-1.5 rounded-xl border border-sand-200 text-xs font-semibold text-stone-700">
+            مرجع تلقائي: <span id="preview-transfer-ref" class="text-caramel-700 font-bold">TR-2026-004</span>
+          </div>
+        </div>
+
+        <!-- Transfer Header Fields (Matching Odoo Internal Transfer Structure) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5">
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1.5">المخزن المُحوِّل (الموقع المصدري) <span class="text-red-500">*</span></label>
+            <select id="new-source-branch" onchange="handleSourceBranchChange()" class="w-full bg-sand-50 border border-sand-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-caramel-500">
+              <!-- Populated dynamically -->
+            </select>
+            <p id="source-odoo-hint" class="text-[11px] text-stone-500 mt-1 font-mono"></p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1.5">المخزن المُستلِم (الموقع الوجهة) <span class="text-red-500">*</span></label>
+            <select id="new-dest-branch" onchange="updateOdooOperationPreview()" class="w-full bg-sand-50 border border-sand-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-caramel-500">
+              <!-- Populated dynamically -->
+            </select>
+            <p id="dest-odoo-hint" class="text-[11px] text-stone-500 mt-1 font-mono"></p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1.5">اسم المستلم / السائق أو ملاحظات</label>
+            <input type="text" id="new-transfer-note" placeholder="مثال: تسليم مندوب أحمد / سيارة رقم 4521" class="w-full bg-sand-50 border border-sand-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-caramel-500" />
+            <p id="odoo-op-preview" class="text-[11px] text-caramel-700 mt-1 truncate"></p>
+          </div>
+        </div>
+
+        <!-- Product Picker Bar -->
+        <div class="mt-6 bg-sand-50 p-4 rounded-2xl border border-sand-200">
+          <label class="block text-xs font-bold text-charcoal-800 mb-2">إضافة أصناف للتحويل (ابحث بالكود SKU أو اسم الصنف)</label>
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            <div class="md:col-span-6 relative">
+              <label class="block text-[11px] text-stone-500 mb-1">اختر الصنف من رصيد المخزن المُحوِّل</label>
+              <input type="text" id="product-search-input" oninput="filterProductDropdown()" onfocus="openProductDropdown()" placeholder="اكتب كود الصنف أو اسمه للبحث..." autocomplete="off" class="w-full bg-white border border-sand-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-caramel-500" />
+              <input type="hidden" id="selected-product-sku" />
+
+              <!-- Custom Searchable Dropdown -->
+              <div id="product-dropdown-list" class="hidden absolute z-20 mt-1 w-full bg-white border border-sand-200 rounded-xl shadow-lg max-h-60 overflow-y-auto divide-y divide-sand-100">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-[11px] text-stone-500 mb-1">الرصيد المتاح</label>
+              <div id="selected-product-avail" class="bg-sand-100 border border-sand-200 rounded-xl px-3 py-2.5 text-sm font-bold text-stone-700 text-center">
+                —
+              </div>
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-[11px] text-stone-500 mb-1">الكمية المُحوَّلة <span class="text-red-500">*</span></label>
+              <input type="number" id="transfer-qty-input" min="1" step="any" placeholder="0" class="w-full bg-white border border-sand-200 rounded-xl px-3 py-2.5 text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-caramel-500" />
+            </div>
+
+            <div class="md:col-span-2">
+              <button type="button" onclick="addLineItemToDraft()" class="w-full bg-charcoal-800 hover:bg-charcoal-900 text-white font-semibold text-sm py-2.5 px-4 rounded-xl flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>إضافة</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Draft Transfer Line Items Table -->
+        <div class="mt-6">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-bold text-charcoal-900">الأصناف المُدرجة في إذن التحويل</h3>
+            <span id="draft-items-count" class="text-xs font-semibold text-stone-500">0 أصناف</span>
+          </div>
+
+          <div class="overflow-x-auto border border-sand-200 rounded-xl">
+            <table class="w-full text-right border-collapse">
+              <thead>
+                <tr class="bg-sand-100 text-stone-600 text-xs font-bold border-b border-sand-200">
+                  <th class="py-3 px-4">كود الصنف (SKU)</th>
+                  <th class="py-3 px-4">اسم الصنف</th>
+                  <th class="py-3 px-4 text-center">الوحدة</th>
+                  <th class="py-3 px-4 text-center">الرصيد المتاح بالمصدر</th>
+                  <th class="py-3 px-4 text-center">الكمية المُحوَّلة</th>
+                  <th class="py-3 px-4 text-center">المتبقي بعد التحويل</th>
+                  <th class="py-3 px-4 text-center">حذف</th>
+                </tr>
+              </thead>
+              <tbody id="draft-lines-body" class="divide-y divide-sand-100 text-sm">
+                <tr>
+                  <td colspan="7" class="py-8 text-center text-stone-400 text-sm">
+                    لم يتم إضافة أي أصناف بعد. ابحث عن الصنف بالأعلى وأضفه للقائمة.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Submit Action Bar -->
+        <div class="mt-6 pt-5 border-t border-sand-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <p class="text-xs text-stone-500 flex items-center gap-1.5">
+            <i data-lucide="info" class="w-4 h-4 text-caramel-600 shrink-0"></i>
+            <span>بمجرد الإرسال، تُحجز الكمية كـ "قيد النقل" وتظهر فوراً لدى الفرع المستلم لتأكيد استلامها.</span>
+          </p>
+          <div class="flex items-center gap-3 w-full sm:w-auto">
+            <button type="button" onclick="clearDraftTransfer()" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl border border-sand-200 text-stone-600 hover:bg-sand-100 text-sm font-semibold transition">
+              مسح النموذج
+            </button>
+            <button type="button" onclick="submitNewTransfer()" class="flex-1 sm:flex-initial px-6 py-2.5 rounded-xl bg-caramel-500 hover:bg-caramel-600 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              <span>إرسال التحويل واعتماد الخروج</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: LIVE INVENTORY LEDGER (أرصدة المخازن المباشرة)     -->
+    <!-- ========================================================= -->
+    <section id="view-inventory" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-sand-200 shadow-xs overflow-hidden">
+        <div class="p-5 border-b border-sand-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base font-bold text-charcoal-900">كشف أرصدة الأصناف الفعلي بجميع الفروع</h2>
+            <p class="text-xs text-stone-500">الأرقام المعروضة هي الأرصدة المتاحة حالياً للصرف أو التحويل (مع توضيح الكميات قيد النقل)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute right-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="inventory-search" oninput="renderInventoryView()" placeholder="بحث بالكود أو اسم الصنف..." class="bg-sand-50 border border-sand-200 rounded-xl pr-9 pl-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-caramel-500 w-64" />
+            </div>
+            <button onclick="exportCurrentInventoryExcel()" class="bg-sand-100 hover:bg-sand-200 text-charcoal-800 text-xs font-bold px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 border border-sand-200 transition">
+              <i data-lucide="download" class="w-4 h-4 text-caramel-600"></i>
+              <span>تصدير جرد الأرصدة Excel</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-right border-collapse">
+            <thead>
+              <tr class="bg-sand-100/80 text-stone-700 text-xs font-bold border-b border-sand-200">
+                <th class="py-3.5 px-4">كود الصنف (SKU)</th>
+                <th class="py-3.5 px-4">اسم الصنف</th>
+                <th class="py-3.5 px-4 text-center">الوحدة</th>
+                <th class="py-3.5 px-4 text-center bg-caramel-50/50">المخزن الرئيسي</th>
+                <th class="py-3.5 px-4 text-center">الحمدانية</th>
+                <th class="py-3.5 px-4 text-center">السامر</th>
+                <th class="py-3.5 px-4 text-center">تبوك</th>
+                <th class="py-3.5 px-4 text-center">الرياض</th>
+                <th class="py-3.5 px-4 text-center text-amber-700">قيد النقل</th>
+                <th class="py-3.5 px-4 text-center">الإجمالي الكلي</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-table-body" class="divide-y divide-sand-100 text-sm">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: EXCEL IMPORT & ODOO EXPORT (الربط مع أودو)          -->
+    <!-- ========================================================= -->
+    <section id="view-odoo-sync" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Card 1: Export Transfers to Odoo Excel -->
+        <div class="bg-white rounded-2xl border border-sand-200 p-6 shadow-xs flex flex-col justify-between">
+          <div>
+            <div class="flex items-center gap-3 mb-4">
+              <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center">
+                <i data-lucide="file-down" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h2 class="text-base font-bold text-charcoal-900">تصدير التحويلات إلى شيت Odoo (Excel)</h2>
+                <p class="text-xs text-stone-500">ملف منسق بأعمدة التحويل الداخلي في أودو للرفع المباشر</p>
+              </div>
+            </div>
+
+            <div class="space-y-4 bg-sand-50 p-4 rounded-xl border border-sand-200 text-sm">
+              <div>
+                <label class="block text-xs font-bold text-stone-700 mb-1">نطاق التحويلات المطلوب تصديرها:</label>
+                <select id="export-status-filter" class="w-full bg-white border border-sand-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-caramel-500">
+                  <option value="CONFIRMED">التحويلات المؤكدة فقط (تم الاستلام) — موصى به لأودو</option>
+                  <option value="ALL">جميع التحويلات (المؤكدة + قيد النقل)</option>
+                  <option value="PENDING">التحويلات قيد النقل فقط</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-stone-700 mb-1">تصفية حسب الفرع (اختياري):</label>
+                <select id="export-branch-filter" class="w-full bg-white border border-sand-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-caramel-500">
+                  <option value="ALL">جميع الفروع والمخازن</option>
+                  <option value="MAIN">المخزن الرئيسي</option>
+                  <option value="HMD">فرع الحمدانية</option>
+                  <option value="SMR">فرع السامر</option>
+                  <option value="TBK">فرع تبوك</option>
+                  <option value="RYD">فرع الرياض</option>
+                </select>
+              </div>
+
+              <div class="text-xs text-stone-600 bg-white p-3 rounded-lg border border-sand-200">
+                <p class="font-bold text-charcoal-800 mb-1">الأعمدة المُصدَّرة في الملف (مطابقة لشاشة أودو):</p>
+                <p class="leading-relaxed text-stone-500">
+                  المستند المصدر • التاريخ المجدول • نوع العملية (Internal Transfers) • الموقع المصدري (مثل <code class="text-caramel-700 font-bold">HMD26/Stock</code>) • الموقع الوجهة • كود المنتج • اسم المنتج • الطلب (الكمية) • الوحدة • حالة الاستلام.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-5 flex flex-col sm:flex-row gap-3">
+            <button onclick="exportTransfersToOdooExcel()" class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow-xs transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+              <span>تحميل شيت Odoo (.xlsx)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Card 2: Upload Initial Stock Excel Sheet -->
+        <div class="bg-white rounded-2xl border border-sand-200 p-6 shadow-xs flex flex-col justify-between">
+          <div>
+            <div class="flex items-center gap-3 mb-4">
+              <div class="w-10 h-10 rounded-xl bg-caramel-50 text-caramel-700 border border-caramel-200 flex items-center justify-center">
+                <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h2 class="text-base font-bold text-charcoal-900">رفع شيت الأصناف والأرصدة (Excel / CSV)</h2>
+                <p class="text-xs text-stone-500">تحديث قائمة الأصناف والأرصدة الافتتاحية لكل فرع دفعة واحدة</p>
+              </div>
+            </div>
+
+            <div class="space-y-4 bg-sand-50 p-4 rounded-xl border border-sand-200 text-sm">
+              <p class="text-xs text-stone-600 leading-relaxed">
+                ارفع ملف إكسيل (<code class="font-mono">.xlsx</code> أو <code class="font-mono">.csv</code>) يحتوي على: <strong>كود الصنف، اسم الصنف، الوحدة، وأرصدة الفروع الخمسة</strong>. يمكنك تحميل النموذج الجاهز وتعبئته مباشرة.
+              </p>
+
+              <div class="border-2 border-dashed border-sand-300 hover:border-caramel-500 bg-white rounded-xl p-5 text-center transition cursor-pointer" onclick="document.getElementById('excel-upload-input').click()">
+                <i data-lucide="file-up" class="w-8 h-8 text-caramel-500 mx-auto mb-2"></i>
+                <p class="text-sm font-bold text-charcoal-800">اضغط هنا لاختيار ملف الإكسيل من جهازك</p>
+                <p class="text-xs text-stone-400 mt-1">يدعم صيغ .xlsx, .xls, .csv</p>
+                <input type="file" id="excel-upload-input" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event)" class="hidden" />
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-5 flex flex-col sm:flex-row gap-3">
+            <button onclick="downloadImportTemplate()" class="flex-1 bg-sand-100 hover:bg-sand-200 text-charcoal-900 border border-sand-200 font-bold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition">
+              <i data-lucide="download" class="w-4 h-4 text-caramel-600"></i>
+              <span>تحميل نموذج شيت إكسيل جاهز للتعبئة</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Odoo Location Codes Configuration (Admin) -->
+      <div class="bg-white rounded-2xl border border-sand-200 p-6 shadow-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-base font-bold text-charcoal-900">إعدادات أكواد المواقع المخزنية في Odoo (Locations)</h3>
+            <p class="text-xs text-stone-500">تأكد من تطابق كود الموقع مع إعدادات المخازن في أودو لديك (مثل HMD26/Stock لفرع الحمدانية)</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="saveOdooLocationSettings()" class="bg-charcoal-800 hover:bg-charcoal-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span>حفظ أكواد المواقع</span>
+            </button>
+            <button onclick="resetAllDemoData()" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 transition">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span>إعادة ضبط البيانات التجريبية</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="odoo-locations-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: CONFIRM RECEIPT MODAL (تأكيد استلام التحويل)     -->
+  <!-- ========================================================= -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-2xl w-full shadow-xl overflow-hidden animate-fade-in">
+      <div class="p-5 bg-sand-50 border-b border-sand-200 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center">
+            <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-charcoal-900">تأكيد استلام تحويل مخزني</h3>
+            <p id="confirm-modal-subtitle" class="text-xs text-stone-500"></p>
+          </div>
+        </div>
+        <button onclick="closeConfirmModal()" class="text-stone-400 hover:text-stone-700 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
+        <div id="confirm-modal-meta" class="grid grid-cols-2 gap-3 bg-sand-50 p-3.5 rounded-xl border border-sand-200 text-xs"></div>
+
+        <div>
+          <p class="text-xs font-bold text-charcoal-800 mb-2">راجع الأصناف والكميات الواردة قبل الاعتماد:</p>
+          <div class="border border-sand-200 rounded-xl overflow-hidden">
+            <table class="w-full text-right text-sm">
+              <thead class="bg-sand-100 text-xs font-bold text-stone-600">
+                <tr>
+                  <th class="py-2.5 px-3">الكود</th>
+                  <th class="py-2.5 px-3">اسم الصنف</th>
+                  <th class="py-2.5 px-3 text-center">الوحدة</th>
+                  <th class="py-2.5 px-3 text-center">الكمية المُرسلة</th>
+                </tr>
+              </thead>
+              <tbody id="confirm-modal-items" class="divide-y divide-sand-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1">ملاحظات المستلم (اختياري)</label>
+          <input type="text" id="confirm-receiver-note" placeholder="مثال: تم الفحص والاستلام بالكامل بحالة سليمة" class="w-full bg-sand-50 border border-sand-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+      </div>
+
+      <div class="p-4 bg-sand-50 border-t border-sand-200 flex items-center justify-end gap-3">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-sand-200 text-stone-600 text-sm font-semibold hover:bg-sand-100">
+          إغلاق
+        </button>
+        <button id="confirm-receipt-submit-btn" onclick="executeConfirmReceipt()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold flex items-center gap-2 shadow-xs">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+          <span>تأكيد الاستلام وإضافة الرصيد للمخزن</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: TRANSFER DETAILS & PRINT VOUCHER (إذن صرف PDF)   -->
+  <!-- ========================================================= -->
+  <div id="voucher-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-3xl w-full shadow-xl overflow-hidden">
+      <div class="p-4 bg-sand-50 border-b border-sand-200 flex items-center justify-between no-print">
+        <h3 class="text-base font-bold text-charcoal-900">معاينة وطباعة إذن التحويل المخزني (PDF)</h3>
+        <div class="flex items-center gap-2">
+          <button onclick="window.print()" class="bg-caramel-500 hover:bg-caramel-600 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>طباعة / حفظ كـ PDF</span>
+          </button>
+          <button onclick="closeVoucherModal()" class="text-stone-400 hover:text-stone-700 p-1.5 rounded-lg">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Printable Area -->
+      <div id="print-voucher-area" class="p-6 sm:p-8 bg-white text-charcoal-900 space-y-6 max-h-[80vh] overflow-y-auto">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. INITIAL DATA & STATE MANAGEMENT
+    // =========================================================================
+    const STORAGE_KEY = 'odoo_warehouse_transfers_v1';
+
+    const DEFAULT_BRANCHES = [
+      { id: 'MAIN', name: 'المخزن الرئيسي', odooLocation: 'WH/Stock', odooOpType: 'المخزن الرئيسي: Internal Transfers' },
+      { id: 'HMD',  name: 'فرع الحمدانية',  odooLocation: 'HMD26/Stock', odooOpType: 'مخزن فرع الحمدانية: Internal Transfers' },
+      { id: 'SMR',  name: 'فرع السامر',     odooLocation: 'SMR/Stock', odooOpType: 'مخزن فرع السامر: Internal Transfers' },
+      { id: 'TBK',  name: 'فرع تبوك',       odooLocation: 'TBK/Stock', odooOpType: 'مخزن فرع تبوك: Internal Transfers' },
+      { id: 'RYD',  name: 'فرع الرياض',     odooLocation: 'RYD/Stock', odooOpType: 'مخزن فرع الرياض: Internal Transfers' }
+    ];
+
+    const DEFAULT_PRODUCTS = [
+      { sku: 'PRD-1001', name: 'لوح خشب MDF إسباني 18 ملم أبيض', unit: 'لوح', stock: { MAIN: 420, HMD: 65, SMR: 40, TBK: 25, RYD: 90 } },
+      { sku: 'PRD-1002', name: 'مفصلة هيدروليك ستانلس ستيل 35 ملم', unit: 'حبة', stock: { MAIN: 1500, HMD: 240, SMR: 180, TBK: 110, RYD: 320 } },
+      { sku: 'PRD-1003', name: 'مجرى درج سحاب رمان بلي 45 سم', unit: 'طقم', stock: { MAIN: 850, HMD: 95, SMR: 70, TBK: 45, RYD: 150 } },
+      { sku: 'PRD-1004', name: 'شريط حرف PVC أبيض 22 ملم (لفة 100م)', unit: 'لفة', stock: { MAIN: 310, HMD: 42, SMR: 30, TBK: 18, RYD: 55 } },
+      { sku: 'PRD-1005', name: 'غراء خشب أبيض ألماني سريع الجفاف 5 كجم', unit: 'جالون', stock: { MAIN: 190, HMD: 28, SMR: 22, TBK: 12, RYD: 40 } },
+      { sku: 'PRD-1006', name: 'مقبض باب ألمنيوم أسود مطفي 160 ملم', unit: 'حبة', stock: { MAIN: 960, HMD: 130, SMR: 85, TBK: 60, RYD: 210 } },
+      { sku: 'PRD-1007', name: 'برغي تثبيت خشب 4×40 ملم (علبة 500)', unit: 'علبة', stock: { MAIN: 540, HMD: 75, SMR: 50, TBK: 35, RYD: 110 } },
+      { sku: 'PRD-1008', name: 'لوح كونتر طبيعي سنديان 18 ملم', unit: 'لوح', stock: { MAIN: 260, HMD: 34, SMR: 20, TBK: 15, RYD: 48 } }
+    ];
+
+    const DEFAULT_TRANSFERS = [
+      {
+        id: 'TR-2026-001',
+        createdAt: '2026-12-05 10:30',
+        confirmedAt: '2026-12-05 15:45',
+        sourceBranchId: 'MAIN',
+        destBranchId: 'HMD',
+        status: 'CONFIRMED',
+        senderNote: 'تغذية مخزون أسبوعي - سائق محمود',
+        receiverNote: 'تم الاستلام والمطابقة بالكامل',
+        items: [
+          { sku: 'PRD-1001', name: 'لوح خشب MDF إسباني 18 ملم أبيض', unit: 'لوح', qty: 30 },
+          { sku: 'PRD-1002', name: 'مفصلة هيدروليك ستانلس ستيل 35 ملم', unit: 'حبة', qty: 100 }
+        ]
+      },
+      {
+        id: 'TR-2026-002',
+        createdAt: '2026-12-06 09:15',
+        confirmedAt: null,
+        sourceBranchId: 'HMD',
+        destBranchId: 'SMR',
+        status: 'PENDING',
+        senderNote: 'تحويل عاجل لطلبية عميل فرع السامر',
+        receiverNote: '',
+        items: [
+          { sku: 'PRD-1001', name: 'لوح خشب MDF إسباني 18 ملم أبيض', unit: 'لوح', qty: 12 },
+          { sku: 'PRD-1006', name: 'مقبض باب ألمنيوم أسود مطفي 160 ملم', unit: 'حبة', qty: 25 }
+        ]
+      },
+      {
+        id: 'TR-2026-003',
+        createdAt: '2026-12-06 11:40',
+        confirmedAt: null,
+        sourceBranchId: 'MAIN',
+        destBranchId: 'RYD',
+        status: 'PENDING',
+        senderNote: 'شحنة ناقلة الرياض رقم 8812',
+        receiverNote: '',
+        items: [
+          { sku: 'PRD-1003', name: 'مجرى درج سحاب رمان بلي 45 سم', unit: 'طقم', qty: 60 },
+          { sku: 'PRD-1005', name: 'غراء خشب أبيض ألماني سريع الجفاف 5 كجم', unit: 'جالون', qty: 15 }
+        ]
+      }
+    ];
+
+    let appState = {
+      currentRole: 'ADMIN', // ADMIN, MAIN, HMD, SMR, TBK, RYD
+      activeTab: 'transfers',
+      branches: [],
+      products: [],
+      transfers: [],
+      draftLines: [],
+      confirmingTransferId: null
+    };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          appState.branches = parsed.branches || structuredClone(DEFAULT_BRANCHES);
+          appState.products = parsed.products || structuredClone(DEFAULT_PRODUCTS);
+          appState.transfers = parsed.transfers || structuredClone(DEFAULT_TRANSFERS);
+          appState.currentRole = parsed.currentRole || 'ADMIN';
+        } else {
+          appState.branches = structuredClone(DEFAULT_BRANCHES);
+          appState.products = structuredClone(DEFAULT_PRODUCTS);
+          appState.transfers = structuredClone(DEFAULT_TRANSFERS);
+          saveState();
+        }
+      } catch (e) {
+        console.error('Error loading state:', e);
+        appState.branches = structuredClone(DEFAULT_BRANCHES);
+        appState.products = structuredClone(DEFAULT_PRODUCTS);
+        appState.transfers = structuredClone(DEFAULT_TRANSFERS);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          currentRole: appState.currentRole,
+          branches: appState.branches,
+          products: appState.products,
+          transfers: appState.transfers
+        }));
+      } catch (e) {
+        console.error('Error saving state:', e);
+      }
+    }
+
+    function resetAllDemoData() {
+      localStorage.removeItem(STORAGE_KEY);
+      appState.branches = structuredClone(DEFAULT_BRANCHES);
+      appState.products = structuredClone(DEFAULT_PRODUCTS);
+      appState.transfers = structuredClone(DEFAULT_TRANSFERS);
+      appState.draftLines = [];
+      saveState();
+      renderAll();
+      showToast('تمت إعادة ضبط البيانات التجريبية بنجاح', 'info');
+    }
+
+    // =========================================================================
+    // 2. HELPER FUNCTIONS
+    // =========================================================================
+    function getBranch(id) {
+      return appState.branches.find(b => b.id === id) || { id, name: id, odooLocation: id, odooOpType: '' };
+    }
+
+    function formatDateTimeNow() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const hh = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
+    }
+
+    function getNextTransferId() {
+      const year = new Date().getFullYear();
+      const maxNum = appState.transfers.reduce((max, t) => {
+        const parts = t.id.split('-');
+        const num = parseInt(parts[parts.length - 1], 10);
+        return !isNaN(num) && num > max ? num : max;
+      }, 0);
+      return `TR-${year}-${String(maxNum + 1).padStart(3, '0')}`;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-emerald-800 text-white border-emerald-700',
+        error: 'bg-red-700 text-white border-red-600',
+        info: 'bg-charcoal-800 text-white border-charcoal-700',
+        warning: 'bg-amber-600 text-white border-amber-500'
+      };
+      const iconName = type === 'success' ? 'check-circle' : type === 'error' ? 'alert-circle' : 'info';
+
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-sm font-medium transition-all duration-300 ${styles[type] || styles.info}`;
+      toast.innerHTML = `
+        <i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i>
+        <span>${message}</span>
+      `;
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    // =========================================================================
+    // 3. ROLE & NAVIGATION MANAGEMENT
+    // =========================================================================
+    function handleRoleChange(newRole) {
+      appState.currentRole = newRole;
+      appState.draftLines = [];
+      saveState();
+      renderAll();
+      const label = newRole === 'ADMIN' ? 'المسؤول العام' : getBranch(newRole).name;
+      showToast(`تم التبديل إلى صلاحية: ${label}`, 'info');
+    }
+
+    function switchTab(tabName) {
+      appState.activeTab = tabName;
+      const tabs = ['transfers', 'new-transfer', 'inventory', 'odoo-sync'];
+
+      tabs.forEach(t => {
+        const viewEl = document.getElementById(`view-${t}`);
+        const btnEl = document.getElementById(`tab-btn-${t}`);
+        if (t === tabName) {
+          viewEl.classList.remove('hidden');
+          btnEl.classList.add('border-caramel-500', 'text-caramel-700', 'bg-caramel-50/60', 'font-bold');
+          btnEl.classList.remove('border-transparent', 'text-stone-600', 'hover:text-charcoal-900');
+        } else {
+          viewEl.classList.add('hidden');
+          btnEl.classList.remove('border-caramel-500', 'text-caramel-700', 'bg-caramel-50/60', 'font-bold');
+          btnEl.classList.add('border-transparent', 'text-stone-600', 'hover:text-charcoal-900');
+        }
+      });
+
+      if (tabName === 'new-transfer') initNewTransferForm();
+      if (tabName === 'inventory') renderInventoryView();
+      if (tabName === 'odoo-sync') renderOdooSettingsView();
+      if (tabName === 'transfers') renderTransfersView();
+
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 4. RENDER HEADER BANNER & KPIs
+    // =========================================================================
+    function renderRoleBannerAndKPIs() {
+      const role = appState.currentRole;
+      const banner = document.getElementById('role-banner');
+      document.getElementById('role-switcher').value = role;
+
+      // Incoming pending transfers for current role
+      const pendingIncoming = appState.transfers.filter(t =>
+        t.status === 'PENDING' && (role === 'ADMIN' || t.destBranchId === role)
+      );
+
+      const badge = document.getElementById('pending-badge');
+      if (pendingIncoming.length > 0) {
+        badge.textContent = pendingIncoming.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      if (role === 'ADMIN') {
+        banner.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-charcoal-800 text-caramel-500 flex items-center justify-center shrink-0">
+              <i data-lucide="shield-check" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-charcoal-900">وضع المسؤول العام (مراقبة كافة المخازن والربط مع Odoo)</h2>
+              <p class="text-xs text-stone-500">يمكنك متابعة جميع التحويلات، رفع شيتات الأرصدة، وتصدير التحويلات المؤكدة مباشرة إلى Odoo.</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="switchTab('odoo-sync')" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+              <span>تصدير شيت أودو</span>
+            </button>
+          </div>
+        `;
+      } else {
+        const br = getBranch(role);
+        banner.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-caramel-100 text-caramel-700 flex items-center justify-center shrink-0">
+              <i data-lucide="warehouse" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm font-bold text-charcoal-900">أنت مسجل الدخول بصلاحية: ${br.name}</h2>
+                <span class="text-[11px] font-mono bg-sand-100 border border-sand-200 px-2 py-0.5 rounded-md text-stone-700">${br.odooLocation}</span>
+              </div>
+              <p class="text-xs text-stone-500">يمكنك إنشاء تحويلات صادرة من رصيدك الفعلي فقط، وتأكيد استلام البضاعة الواردة لفرعك.</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="switchTab('new-transfer')" class="bg-caramel-500 hover:bg-caramel-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              <span>إرسال تحويل من ${br.name}</span>
+            </button>
+          </div>
+        `;
+      }
+
+      // KPIs Calculation
+      const relevantTransfers = role === 'ADMIN'
+        ? appState.transfers
+        : appState.transfers.filter(t => t.sourceBranchId === role || t.destBranchId === role);
+
+      const confirmedCount = relevantTransfers.filter(t => t.status === 'CONFIRMED').length;
+      const pendingCount = relevantTransfers.filter(t => t.status === 'PENDING').length;
+
+      let totalUnitsInScope = 0;
+      appState.products.forEach(p => {
+        if (role === 'ADMIN') {
+          Object.values(p.stock).forEach(q => totalUnitsInScope += Number(q || 0));
+        } else {
+          totalUnitsInScope += Number(p.stock[role] || 0);
+        }
+      });
+
+      document.getElementById('kpi-cards').innerHTML = `
+        <div class="bg-white p-4 rounded-2xl border border-sand-200 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-stone-500">إجمالي التحويلات</span>
+            <span class="p-2 rounded-lg bg-sand-100 text-charcoal-800"><i data-lucide="repeat" class="w-4 h-4"></i></span>
+          </div>
+          <p class="text-2xl font-bold text-charcoal-900 mt-2">${relevantTransfers.length}</p>
+          <p class="text-[11px] text-stone-400 mt-1">حركة تحويل مسجلة بالنظام</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-amber-200/80 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-amber-800">بانتظار تأكيد الاستلام</span>
+            <span class="p-2 rounded-lg bg-amber-50 text-amber-600"><i data-lucide="clock" class="w-4 h-4"></i></span>
+          </div>
+          <p class="text-2xl font-bold text-amber-700 mt-2">${pendingCount}</p>
+          <p class="text-[11px] text-amber-700/80 mt-1">بضاعة قيد النقل بين الفروع</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-emerald-200/80 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-emerald-800">مؤكدة وجاهزة لـ Odoo</span>
+            <span class="p-2 rounded-lg bg-emerald-50 text-emerald-600"><i data-lucide="check-circle-2" class="w-4 h-4"></i></span>
+          </div>
+          <p class="text-2xl font-bold text-emerald-700 mt-2">${confirmedCount}</p>
+          <p class="text-[11px] text-emerald-700/80 mt-1">تم استلامها ومطابقتها فعلياً</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-sand-200 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-stone-500">${role === 'ADMIN' ? 'إجمالي الوحدات بكل المخازن' : 'رصيد الوحدات المتاح بفرعك'}</span>
+            <span class="p-2 rounded-lg bg-caramel-50 text-caramel-600"><i data-lucide="package" class="w-4 h-4"></i></span>
+          </div>
+          <p class="text-2xl font-bold text-charcoal-900 mt-2">${totalUnitsInScope.toLocaleString('en-US')}</p>
+          <p class="text-[11px] text-stone-400 mt-1">موزعة على ${appState.products.length} صنف مُكوَّد</p>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 5. TAB 1: TRANSFERS & RECEIVING CONFIRMATION
+    // =========================================================================
+    function renderTransfersView() {
+      const role = appState.currentRole;
+      const statusFilter = document.getElementById('filter-status').value;
+
+      // 1. Render Pending Incoming Cards (Action Required)
+      const pendingIncoming = appState.transfers.filter(t =>
+        t.status === 'PENDING' && (role === 'ADMIN' || t.destBranchId === role)
+      );
+
+      const pendingSection = document.getElementById('incoming-pending-section');
+      const pendingList = document.getElementById('incoming-pending-list');
+
+      if (pendingIncoming.length > 0) {
+        pendingSection.classList.remove('hidden');
+        pendingList.innerHTML = pendingIncoming.map(t => {
+          const src = getBranch(t.sourceBranchId);
+          const dst = getBranch(t.destBranchId);
+          const totalQty = t.items.reduce((s, i) => s + Number(i.qty), 0);
+
+          return `
+            <div class="bg-white rounded-xl p-4 border border-amber-300 shadow-xs flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="font-bold text-sm text-charcoal-900">${t.id}</span>
+                  <span class="text-[11px] bg-amber-100 text-amber-900 font-bold px-2.5 py-0.5 rounded-full">واردة إلى: ${dst.name}</span>
+                </div>
+                <p class="text-xs text-stone-600">
+                  مرسلة من: <strong class="text-charcoal-800">${src.name}</strong> (${src.odooLocation})
+                </p>
+                <p class="text-xs text-stone-500 mt-1">
+                  الأصناف: <strong>${t.items.length}</strong> صنف (إجمالي <strong>${totalQty}</strong> وحدة) • بتاريخ ${t.createdAt}
+                </p>
+                ${t.senderNote ? `<p class="text-xs text-stone-500 mt-1 bg-sand-50 px-2.5 py-1 rounded-lg border border-sand-200">ملاحظة: ${t.senderNote}</p>` : ''}
+              </div>
+              <div class="flex items-center justify-end gap-2 pt-2 border-t border-sand-100">
+                <button onclick="openVoucherModal('${t.id}')" class="px-3 py-1.5 rounded-lg border border-sand-200 text-stone-700 hover:bg-sand-50 text-xs font-semibold">
+                  معاينة الإذن
+                </button>
+                <button onclick="openConfirmModal('${t.id}')" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+                  <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                  <span>مراجعة وتأكيد الاستلام</span>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        pendingSection.classList.add('hidden');
+      }
+
+      // 2. Render Main Transfers Table
+      let filtered = appState.transfers.filter(t => {
+        if (role !== 'ADMIN' && t.sourceBranchId !== role && t.destBranchId !== role) return false;
+        if (statusFilter !== 'ALL' && t.status !== statusFilter) return false;
+        return true;
+      });
+
+      // Sort newest first
+      filtered = [...filtered].reverse();
+
+      const tbody = document.getElementById('transfers-table-body');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-10 text-center text-stone-400 text-sm">
+              لا توجد تحويلات مطابقة للعرض حالياً.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(t => {
+        const src = getBranch(t.sourceBranchId);
+        const dst = getBranch(t.destBranchId);
+        const totalQty = t.items.reduce((s, i) => s + Number(i.qty), 0);
+        const canConfirm = t.status === 'PENDING' && (role === 'ADMIN' || role === t.destBranchId);
+
+        let statusBadge = '';
+        if (t.status === 'CONFIRMED') {
+          statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> تم الاستلام</span>`;
+        } else if (t.status === 'PENDING') {
+          statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200"><i data-lucide="truck" class="w-3.5 h-3.5"></i> بانتظار الاستلام</span>`;
+        } else {
+          statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-stone-100 text-stone-600">ملغي</span>`;
+        }
+
+        return `
+          <tr class="hover:bg-sand-50/70 transition">
+            <td class="py-3.5 px-4 font-bold text-charcoal-900 whitespace-nowrap">${t.id}</td>
+            <td class="py-3.5 px-4 text-xs text-stone-500 whitespace-nowrap">${t.createdAt}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div class="font-semibold text-charcoal-800">${src.name}</div>
+              <div class="text-[11px] font-mono text-stone-400">${src.odooLocation}</div>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div class="font-semibold text-charcoal-800">${dst.name}</div>
+              <div class="text-[11px] font-mono text-stone-400">${dst.odooLocation}</div>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="font-bold text-charcoal-900">${t.items.length}</span> صنف
+              <span class="text-xs text-stone-500">(${totalQty} وحدة)</span>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">${statusBadge}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div class="flex items-center justify-center gap-2">
+                ${canConfirm ? `
+                  <button onclick="openConfirmModal('${t.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                    تأكيد الاستلام
+                  </button>
+                ` : ''}
+                <button onclick="openVoucherModal('${t.id}')" class="px-3 py-1.5 rounded-lg bg-sand-100 hover:bg-sand-200 text-charcoal-800 text-xs font-semibold border border-sand-200 flex items-center gap-1 transition" title="طباعة إذن الصرف والاستلام">
+                  <i data-lucide="printer" class="w-3.5 h-3.5 text-caramel-600"></i>
+                  <span>إذن PDF</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. CONFIRM RECEIPT MODAL LOGIC
+    // =========================================================================
+    function openConfirmModal(transferId) {
+      const tr = appState.transfers.find(t => t.id === transferId);
+      if (!tr) return;
+
+      appState.confirmingTransferId = transferId;
+      const src = getBranch(tr.sourceBranchId);
+      const dst = getBranch(tr.destBranchId);
+
+      document.getElementById('confirm-modal-subtitle').textContent = `مستند رقم ${tr.id} — صادر بتاريخ ${tr.createdAt}`;
+      document.getElementById('confirm-modal-meta').innerHTML = `
+        <div>
+          <span class="text-stone-400 block">من المخزن المصدري:</span>
+          <strong class="text-charcoal-900">${src.name} (${src.odooLocation})</strong>
+        </div>
+        <div>
+          <span class="text-stone-400 block">إلى المخزن المستلم:</span>
+          <strong class="text-emerald-700">${dst.name} (${dst.odooLocation})</strong>
+        </div>
+        ${tr.senderNote ? `<div class="col-span-2 pt-1 border-t border-sand-200"><span class="text-stone-400">ملاحظة المُرسِل:</span> <span class="text-stone-700">${tr.senderNote}</span></div>` : ''}
+      `;
+
+      document.getElementById('confirm-modal-items').innerHTML = tr.items.map(item => `
+        <tr>
+          <td class="py-2.5 px-3 font-mono text-xs font-bold text-caramel-700">${item.sku}</td>
+          <td class="py-2.5 px-3 font-medium text-charcoal-900">${item.name}</td>
+          <td class="py-2.5 px-3 text-center text-xs text-stone-500">${item.unit}</td>
+          <td class="py-2.5 px-3 text-center font-bold text-emerald-700">${item.qty}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('confirm-receiver-note').value = '';
+      document.getElementById('confirm-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeConfirmModal() {
+      appState.confirmingTransferId = null;
+      document.getElementById('confirm-modal').classList.add('hidden');
+    }
+
+    function executeConfirmReceipt() {
+      const tr = appState.transfers.find(t => t.id === appState.confirmingTransferId);
+      if (!tr || tr.status !== 'PENDING') return;
+
+      // Add transferred quantities to Destination Branch stock
+      tr.items.forEach(item => {
+        const prod = appState.products.find(p => p.sku === item.sku);
+        if (prod) {
+          prod.stock[tr.destBranchId] = Number(prod.stock[tr.destBranchId] || 0) + Number(item.qty);
+        }
+      });
+
+      tr.status = 'CONFIRMED';
+      tr.confirmedAt = formatDateTimeNow();
+      tr.receiverNote = document.getElementById('confirm-receiver-note').value.trim();
+
+      saveState();
+      closeConfirmModal();
+      renderAll();
+      showToast(`تم تأكيد استلام التحويل ${tr.id} وإضافة الكميات إلى رصيد ${getBranch(tr.destBranchId).name}`, 'success');
+    }
+
+    // =========================================================================
+    // 7. TAB 2: CREATE NEW TRANSFER (STRICT STOCK VALIDATION)
+    // =========================================================================
+    function initNewTransferForm() {
+      document.getElementById('preview-transfer-ref').textContent = getNextTransferId();
+      const role = appState.currentRole;
+
+      const srcSelect = document.getElementById('new-source-branch');
+      const dstSelect = document.getElementById('new-dest-branch');
+
+      srcSelect.innerHTML = appState.branches.map(b =>
+        `<option value="${b.id}">${b.name} (${b.odooLocation})</option>`
+      ).join('');
+
+      if (role !== 'ADMIN') {
+        srcSelect.value = role;
+        srcSelect.disabled = true;
+        srcSelect.classList.add('opacity-80', 'cursor-not-allowed');
+      } else {
+        srcSelect.disabled = false;
+        srcSelect.classList.remove('opacity-80', 'cursor-not-allowed');
+      }
+
+      populateDestinationOptions();
+      resetProductPickerInputs();
+      renderDraftLinesTable();
+    }
+
+    function populateDestinationOptions() {
+      const srcId = document.getElementById('new-source-branch').value;
+      const dstSelect = document.getElementById('new-dest-branch');
+      const currentDst = dstSelect.value;
+
+      const availableDest = appState.branches.filter(b => b.id !== srcId);
+      dstSelect.innerHTML = availableDest.map(b =>
+        `<option value="${b.id}">${b.name} (${b.odooLocation})</option>`
+      ).join('');
+
+      if (availableDest.some(b => b.id === currentDst)) {
+        dstSelect.value = currentDst;
+      }
+
+      updateOdooOperationPreview();
+    }
+
+    function handleSourceBranchChange() {
+      if (appState.draftLines.length > 0) {
+        appState.draftLines = [];
+        showToast('تم تفريغ قائمة الأصناف لتغيير المخزن المصدري', 'warning');
+      }
+      populateDestinationOptions();
+      resetProductPickerInputs();
+      renderDraftLinesTable();
+    }
+
+    function updateOdooOperationPreview() {
+      const src = getBranch(document.getElementById('new-source-branch').value);
+      const dst = getBranch(document.getElementById('new-dest-branch').value);
+      document.getElementById('source-odoo-hint').textContent = `Odoo Source: ${src.odooLocation}`;
+      document.getElementById('dest-odoo-hint').textContent = `Odoo Destination: ${dst.odooLocation}`;
+      document.getElementById('odoo-op-preview').textContent = `نوع العملية في أودو: ${src.odooOpType}`;
+    }
+
+    function getEffectiveAvailableStock(sku, branchId) {
+      const prod = appState.products.find(p => p.sku === sku);
+      if (!prod) return 0;
+      const physical = Number(prod.stock[branchId] || 0);
+      const alreadyInDraft = appState.draftLines
+        .filter(l => l.sku === sku)
+        .reduce((sum, l) => sum + Number(l.qty), 0);
+      return Math.max(0, physical - alreadyInDraft);
+    }
+
+    function openProductDropdown() {
+      filterProductDropdown();
+      document.getElementById('product-dropdown-list').classList.remove('hidden');
+    }
+
+    function filterProductDropdown() {
+      const query = document.getElementById('product-search-input').value.trim().toLowerCase();
+      const srcId = document.getElementById('new-source-branch').value;
+      const listEl = document.getElementById('product-dropdown-list');
+
+      const matches = appState.products.filter(p =>
+        p.sku.toLowerCase().includes(query) || p.name.toLowerCase().includes(query)
+      );
+
+      if (matches.length === 0) {
+        listEl.innerHTML = `<div class="p-3 text-xs text-stone-400 text-center">لا يوجد صنف مطابق للبحث</div>`;
+        return;
+      }
+
+      listEl.innerHTML = matches.map(p => {
+        const avail = getEffectiveAvailableStock(p.sku, srcId);
+        const hasStock = avail > 0;
+        return `
+          <button type="button" onclick="selectProductForDraft('${p.sku}')" class="w-full text-right px-3.5 py-2.5 hover:bg-sand-50 flex items-center justify-between gap-2 transition ${!hasStock ? 'opacity-50' : ''}">
+            <div>
+              <span class="font-mono text-xs font-bold text-caramel-700 ml-1.5">${p.sku}</span>
+              <span class="text-sm font-medium text-charcoal-900">${p.name}</span>
+            </div>
+            <span class="text-xs font-bold px-2 py-0.5 rounded-md whitespace-nowrap ${hasStock ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}">
+              متاح: ${avail} ${p.unit}
+            </span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectProductForDraft(sku) {
+      const prod = appState.products.find(p => p.sku === sku);
+      const srcId = document.getElementById('new-source-branch').value;
+      if (!prod) return;
+
+      const avail = getEffectiveAvailableStock(sku, srcId);
+      document.getElementById('selected-product-sku').value = sku;
+      document.getElementById('product-search-input').value = `${prod.sku} — ${prod.name}`;
+      document.getElementById('selected-product-avail').textContent = `${avail} ${prod.unit}`;
+      document.getElementById('transfer-qty-input').max = avail;
+      document.getElementById('transfer-qty-input').value = avail > 0 ? 1 : 0;
+      document.getElementById('product-dropdown-list').classList.add('hidden');
+      document.getElementById('transfer-qty-input').focus();
+    }
+
+    function resetProductPickerInputs() {
+      document.getElementById('selected-product-sku').value = '';
+      document.getElementById('product-search-input').value = '';
+      document.getElementById('selected-product-avail').textContent = '—';
+      document.getElementById('transfer-qty-input').value = '';
+    }
+
+    // Close dropdown when clicking outside
+    document.addEventListener('click', (e) => {
+      const dropdown = document.getElementById('product-dropdown-list');
+      const input = document.getElementById('product-search-input');
+      if (dropdown && input && !dropdown.contains(e.target) && e.target !== input) {
+        dropdown.classList.add('hidden');
+      }
+    });
+
+    function addLineItemToDraft() {
+      const sku = document.getElementById('selected-product-sku').value;
+      const qty = Number(document.getElementById('transfer-qty-input').value);
+      const srcId = document.getElementById('new-source-branch').value;
+
+      if (!sku) {
+        showToast('يرجى اختيار الصنف أولاً من القائمة', 'error');
+        return;
+      }
+
+      const prod = appState.products.find(p => p.sku === sku);
+      const avail = getEffectiveAvailableStock(sku, srcId);
+
+      if (!qty || qty <= 0) {
+        showToast('يرجى إدخال كمية صحيحة أكبر من الصفر', 'error');
+        return;
+      }
+
+      if (qty > avail) {
+        showToast(`الكمية المطلوبة (${qty}) أكبر من الرصيد المتاح في ${getBranch(srcId).name} (${avail} ${prod.unit})`, 'error');
+        return;
+      }
+
+      const existing = appState.draftLines.find(l => l.sku === sku);
+      if (existing) {
+        existing.qty += qty;
+      } else {
+        appState.draftLines.push({
+          sku: prod.sku,
+          name: prod.name,
+          unit: prod.unit,
+          qty: qty
+        });
+      }
+
+      resetProductPickerInputs();
+      renderDraftLinesTable();
+    }
+
+    function removeDraftLine(sku) {
+      appState.draftLines = appState.draftLines.filter(l => l.sku !== sku);
+      renderDraftLinesTable();
+    }
+
+    function renderDraftLinesTable() {
+      const tbody = document.getElementById('draft-lines-body');
+      const srcId = document.getElementById('new-source-branch').value;
+      document.getElementById('draft-items-count').textContent = `${appState.draftLines.length} أصناف`;
+
+      if (appState.draftLines.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-8 text-center text-stone-400 text-sm">
+              لم يتم إضافة أي أصناف بعد. ابحث عن الصنف بالأعلى وأضفه للقائمة.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = appState.draftLines.map(line => {
+        const prod = appState.products.find(p => p.sku === line.sku);
+        const currentStock = prod ? Number(prod.stock[srcId] || 0) : 0;
+        const remaining = currentStock - line.qty;
+
+        return `
+          <tr class="hover:bg-sand-50">
+            <td class="py-3 px-4 font-mono text-xs font-bold text-caramel-700">${line.sku}</td>
+            <td class="py-3 px-4 font-semibold text-charcoal-900">${line.name}</td>
+            <td class="py-3 px-4 text-center text-xs text-stone-500">${line.unit}</td>
+            <td class="py-3 px-4 text-center font-semibold text-stone-700">${currentStock}</td>
+            <td class="py-3 px-4 text-center font-bold text-caramel-700 bg-caramel-50/50">${line.qty}</td>
+            <td class="py-3 px-4 text-center font-semibold text-emerald-700">${remaining}</td>
+            <td class="py-3 px-4 text-center">
+              <button type="button" onclick="removeDraftLine('${line.sku}')" class="text-red-500 hover:text-red-700 p-1 rounded-lg hover:bg-red-50 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function clearDraftTransfer() {
+      appState.draftLines = [];
+      document.getElementById('new-transfer-note').value = '';
+      resetProductPickerInputs();
+      renderDraftLinesTable();
+    }
+
+    function submitNewTransfer() {
+      const srcId = document.getElementById('new-source-branch').value;
+      const dstId = document.getElementById('new-dest-branch').value;
+      const note = document.getElementById('new-transfer-note').value.trim();
+
+      if (srcId === dstId) {
+        showToast('لا يمكن التحويل إلى نفس المخزن المصدري', 'error');
+        return;
+      }
+
+      if (appState.draftLines.length === 0) {
+        showToast('يرجى إضافة صنف واحد على الأقل لإتمام التحويل', 'error');
+        return;
+      }
+
+      // Final stock verification before committing
+      for (const line of appState.draftLines) {
+        const prod = appState.products.find(p => p.sku === line.sku);
+        const avail = prod ? Number(prod.stock[srcId] || 0) : 0;
+        if (line.qty > avail) {
+          showToast(`عذراً، الرصيد المتاح للصنف ${line.name} غير كافٍ`, 'error');
+          return;
+        }
+      }
+
+      // Deduct from Source Branch immediately (enters "In Transit / Pending Receipt" state)
+      appState.draftLines.forEach(line => {
+        const prod = appState.products.find(p => p.sku === line.sku);
+        if (prod) {
+          prod.stock[srcId] = Number(prod.stock[srcId]) - Number(line.qty);
+        }
+      });
+
+      const newTransfer = {
+        id: getNextTransferId(),
+        createdAt: formatDateTimeNow(),
+        confirmedAt: null,
+        sourceBranchId: srcId,
+        destBranchId: dstId,
+        status: 'PENDING',
+        senderNote: note,
+        receiverNote: '',
+        items: structuredClone(appState.draftLines)
+      };
+
+      appState.transfers.push(newTransfer);
+      appState.draftLines = [];
+      document.getElementById('new-transfer-note').value = '';
+
+      saveState();
+      renderAll();
+      switchTab('transfers');
+      showToast(`تم إنشاء التحويل ${newTransfer.id} بنجاح وهو بانتظار تأكيد استلام ${getBranch(dstId).name}`, 'success');
+    }
+
+    // =========================================================================
+    // 8. TAB 3: LIVE INVENTORY LEDGER
+    // =========================================================================
+    function getInTransitQtyForSku(sku) {
+      return appState.transfers
+        .filter(t => t.status === 'PENDING')
+        .reduce((total, t) => {
+          const found = t.items.find(i => i.sku === sku);
+          return total + (found ? Number(found.qty) : 0);
+        }, 0);
+    }
+
+    function renderInventoryView() {
+      const query = document.getElementById('inventory-search').value.trim().toLowerCase();
+      const tbody = document.getElementById('inventory-table-body');
+
+      const filtered = appState.products.filter(p =>
+        p.sku.toLowerCase().includes(query) || p.name.toLowerCase().includes(query)
+      );
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-stone-400">لا توجد أصناف مطابقة للبحث</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => {
+        const sMain = Number(p.stock.MAIN || 0);
+        const sHmd  = Number(p.stock.HMD || 0);
+        const sSmr  = Number(p.stock.SMR || 0);
+        const sTbk  = Number(p.stock.TBK || 0);
+        const sRyd  = Number(p.stock.RYD || 0);
+        const inTransit = getInTransitQtyForSku(p.sku);
+        const grandTotal = sMain + sHmd + sSmr + sTbk + sRyd + inTransit;
+
+        const cellClass = (val) => val === 0 ? 'text-red-500 font-bold' : val < 20 ? 'text-amber-700 font-semibold' : 'text-charcoal-800';
+
+        return `
+          <tr class="hover:bg-sand-50/70 transition">
+            <td class="py-3 px-4 font-mono text-xs font-bold text-caramel-700 whitespace-nowrap">${p.sku}</td>
+            <td class="py-3 px-4 font-semibold text-charcoal-900">${p.name}</td>
+            <td class="py-3 px-4 text-center text-xs text-stone-500">${p.unit}</td>
+            <td class="py-3 px-4 text-center bg-caramel-50/30 font-bold ${cellClass(sMain)}">${sMain}</td>
+            <td class="py-3 px-4 text-center ${cellClass(sHmd)}">${sHmd}</td>
+            <td class="py-3 px-4 text-center ${cellClass(sSmr)}">${sSmr}</td>
+            <td class="py-3 px-4 text-center ${cellClass(sTbk)}">${sTbk}</td>
+            <td class="py-3 px-4 text-center ${cellClass(sRyd)}">${sRyd}</td>
+            <td class="py-3 px-4 text-center font-bold text-amber-700 bg-amber-50/40">${inTransit > 0 ? inTransit : '—'}</td>
+            <td class="py-3 px-4 text-center font-bold text-charcoal-900">${grandTotal}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 9. TAB 4: EXCEL IMPORT & ODOO EXPORT (SHEETJS)
+    // =========================================================================
+    function renderOdooSettingsView() {
+      const grid = document.getElementById('odoo-locations-grid');
+      grid.innerHTML = appState.branches.map(b => `
+        <div class="bg-sand-50 p-3.5 rounded-xl border border-sand-200">
+          <label class="block text-xs font-bold text-charcoal-900 mb-1">${b.name}</label>
+          <input type="text" id="odoo-loc-input-${b.id}" value="${b.odooLocation}" class="w-full bg-white border border-sand-200 rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-caramel-700 focus:outline-none focus:ring-2 focus:ring-caramel-500" />
+          <span class="text-[10px] text-stone-400 block mt-1">كود الموقع في أودو</span>
+        </div>
+      `).join('');
+    }
+
+    function saveOdooLocationSettings() {
+      appState.branches.forEach(b => {
+        const input = document.getElementById(`odoo-loc-input-${b.id}`);
+        if (input && input.value.trim()) {
+          b.odooLocation = input.value.trim();
+        }
+      });
+      saveState();
+      renderAll();
+      showToast('تم حفظ أكواد المواقع المخزنية لأودو بنجاح', 'success');
+    }
+
+    // Export Transfers formatted specifically for Odoo Internal Transfers Import
+    function exportTransfersToOdooExcel() {
+      const statusFilter = document.getElementById('export-status-filter').value;
+      const branchFilter = document.getElementById('export-branch-filter').value;
+
+      const list = appState.transfers.filter(t => {
+        if (statusFilter !== 'ALL' && t.status !== statusFilter) return false;
+        if (branchFilter !== 'ALL' && t.sourceBranchId !== branchFilter && t.destBranchId !== branchFilter) return false;
+        return true;
+      });
+
+      if (list.length === 0) {
+        showToast('لا توجد تحويلات مطابقة للتصدير حالياً', 'warning');
+        return;
+      }
+
+      const rows = [];
+      list.forEach(t => {
+        const src = getBranch(t.sourceBranchId);
+        const dst = getBranch(t.destBranchId);
+
+        t.items.forEach((item, idx) => {
+          rows.push({
+            'المستند المصدر': idx === 0 ? t.id : '',
+            'التاريخ المجدول': idx === 0 ? t.createdAt : '',
+            'نوع العملية': idx === 0 ? src.odooOpType : '',
+            'الموقع المصدري': src.odooLocation,
+            'الموقع الوجهة': dst.odooLocation,
+            'المنتج / الكود': item.sku,
+            'اسم المنتج': item.name,
+            'الطلب': Number(item.qty),
+            'الوحدة': item.unit,
+            'حالة الاستلام': t.status === 'CONFIRMED' ? `تم الاستلام (${t.confirmedAt || ''})` : 'بانتظار الاستلام',
+            'الملاحظات': [t.senderNote, t.receiverNote].filter(Boolean).join(' | ')
+          });
+        });
+      });
+
+      const worksheet = XLSX.utils.json_to_sheet(rows);
+      worksheet['!cols'] = [
+        { wch: 16 }, { wch: 18 }, { wch: 36 }, { wch: 18 }, { wch: 18 },
+        { wch: 16 }, { wch: 36 }, { wch: 10 }, { wch: 10 }, { wch: 24 }, { wch: 30 }
+      ];
+
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'Odoo_Internal_Transfers');
+
+      const dateStr = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(workbook, `Odoo_Stock_Transfers_${dateStr}.xlsx`);
+      showToast(`تم تصدير ${rows.length} سطر تحويل بنجاح بصيغة Odoo Excel`, 'success');
+    }
+
+    // Export Live Inventory Ledger
+    function exportCurrentInventoryExcel() {
+      const rows = appState.products.map(p => ({
+        'كود الصنف': p.sku,
+        'اسم الصنف': p.name,
+        'الوحدة': p.unit,
+        'المخزن الرئيسي': Number(p.stock.MAIN || 0),
+        'فرع الحمدانية': Number(p.stock.HMD || 0),
+        'فرع السامر': Number(p.stock.SMR || 0),
+        'فرع تبوك': Number(p.stock.TBK || 0),
+        'فرع الرياض': Number(p.stock.RYD || 0),
+        'قيد النقل': getInTransitQtyForSku(p.sku)
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws['!cols'] = [{ wch: 15 }, { wch: 38 }, { wch: 10 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Live_Inventory');
+      XLSX.writeFile(wb, `Warehouse_Balances_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      showToast('تم تحميل شيت جرد الأرصدة الحالية بنجاح', 'success');
+    }
+
+    // Download Sample Import Template
+    function downloadImportTemplate() {
+      const templateRows = appState.products.map(p => ({
+        'كود الصنف': p.sku,
+        'اسم الصنف': p.name,
+        'الوحدة': p.unit,
+        'المخزن الرئيسي': p.stock.MAIN,
+        'الحمدانية': p.stock.HMD,
+        'السامر': p.stock.SMR,
+        'تبوك': p.stock.TBK,
+        'الرياض': p.stock.RYD
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(templateRows);
+      ws['!cols'] = [{ wch: 15 }, { wch: 38 }, { wch: 10 }, { wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Stock_Template');
+      XLSX.writeFile(wb, 'نموذج_رفع_الاصناف_والارصدة.xlsx');
+      showToast('تم تحميل نموذج الإكسيل، يمكنك تعديله ورفعه مباشرة', 'info');
+    }
+
+    // Handle Excel / CSV Upload
+    function handleExcelUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+          if (!jsonRows || jsonRows.length === 0) {
+            showToast('الملف فارغ أو لا يحتوي على صفوف بيانات صالحة', 'error');
+            return;
+          }
+
+          const importedProducts = [];
+          jsonRows.forEach((row, idx) => {
+            const sku = String(row['كود الصنف'] || row['SKU'] || row['الكود'] || `ITEM-${idx + 1}`).trim();
+            const name = String(row['اسم الصنف'] || row['المنتج'] || row['Name'] || '').trim();
+            const unit = String(row['الوحدة'] || row['Unit'] || 'حبة').trim();
+
+            if (!name) return;
+
+            importedProducts.push({
+              sku,
+              name,
+              unit,
+              stock: {
+                MAIN: Math.max(0, Number(row['المخزن الرئيسي'] || row['MAIN'] || 0) || 0),
+                HMD:  Math.max(0, Number(row['الحمدانية'] || row['فرع الحمدانية'] || row['HMD'] || 0) || 0),
+                SMR:  Math.max(0, Number(row['السامر'] || row['فرع السامر'] || row['SMR'] || 0) || 0),
+                TBK:  Math.max(0, Number(row['تبوك'] || row['فرع تبوك'] || row['TBK'] || 0) || 0),
+                RYD:  Math.max(0, Number(row['الرياض'] || row['فرع الرياض'] || row['RYD'] || 0) || 0)
+              }
+            });
+          });
+
+          if (importedProducts.length === 0) {
+            showToast('تأكد من وجود عمود "اسم الصنف" و "كود الصنف" في الشيت', 'error');
+            return;
+          }
+
+          appState.products = importedProducts;
+          saveState();
+          renderAll();
+          showToast(`تم استيراد ${importedProducts.length} صنف وتحديث أرصدة المخازن الخمسة بنجاح!`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast('حدث خطأ أثناء قراءة ملف الإكسيل. تأكد من سلامة الملف.', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // =========================================================================
+    // 10. PRINTABLE DELIVERY VOUCHER (PDF)
+    // =========================================================================
+    function openVoucherModal(transferId) {
+      const tr = appState.transfers.find(t => t.id === transferId);
+      if (!tr) return;
+
+      const src = getBranch(tr.sourceBranchId);
+      const dst = getBranch(tr.destBranchId);
+      const totalQty = tr.items.reduce((s, i) => s + Number(i.qty), 0);
+
+      document.getElementById('print-voucher-area').innerHTML = `
+        <div class="flex items-start justify-between border-b-2 border-charcoal-800 pb-4">
+          <div>
+            <h2 class="text-xl font-bold text-charcoal-900">إذن تحويل مخزني داخلي (Internal Transfer)</h2>
+            <p class="text-xs text-stone-500 mt-1">مستند مطابقة حركة مخزنية — متوافق مع نظام Odoo ERP</p>
+          </div>
+          <div class="text-left">
+            <div class="text-lg font-bold font-mono text-caramel-700">${tr.id}</div>
+            <div class="text-xs font-bold mt-1 ${tr.status === 'CONFIRMED' ? 'text-emerald-700' : 'text-amber-700'}">
+              ${tr.status === 'CONFIRMED' ? 'الحالة: تم الاستلام والمطابقة ✓' : 'الحالة: قيد النقل (بانتظار الاستلام)'}
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 bg-sand-50 p-4 rounded-xl border border-sand-200 text-xs">
+          <div>
+            <span class="text-stone-500 block">الموقع المصدري (من):</span>
+            <strong class="text-sm text-charcoal-900">${src.name}</strong>
+            <span class="font-mono text-stone-500 block mt-0.5">${src.odooLocation}</span>
+          </div>
+          <div>
+            <span class="text-stone-500 block">الموقع الوجهة (إلى):</span>
+            <strong class="text-sm text-charcoal-900">${dst.name}</strong>
+            <span class="font-mono text-stone-500 block mt-0.5">${dst.odooLocation}</span>
+          </div>
+          <div>
+            <span class="text-stone-500 block">تاريخ الإنشاء والصرف:</span>
+            <strong class="text-charcoal-800">${tr.createdAt}</strong>
+          </div>
+          <div>
+            <span class="text-stone-500 block">تاريخ تأكيد الاستلام:</span>
+            <strong class="text-charcoal-800">${tr.confirmedAt || 'لم يتم التأكيد بعد'}</strong>
+          </div>
+          ${tr.senderNote ? `<div class="col-span-2"><span class="text-stone-500">بيان الإرسال:</span> <strong>${tr.senderNote}</strong></div>` : ''}
+          ${tr.receiverNote ? `<div class="col-span-2"><span class="text-stone-500">ملاحظة المستلم:</span> <strong>${tr.receiverNote}</strong></div>` : ''}
+        </div>
+
+        <table class="w-full text-right border-collapse border border-stone-300 text-sm">
+          <thead>
+            <tr class="bg-sand-100 text-charcoal-900 text-xs font-bold">
+              <th class="border border-stone-300 py-2.5 px-3 text-center">#</th>
+              <th class="border border-stone-300 py-2.5 px-3">كود الصنف (SKU)</th>
+              <th class="border border-stone-300 py-2.5 px-3">اسم الصنف</th>
+              <th class="border border-stone-300 py-2.5 px-3 text-center">الوحدة</th>
+              <th class="border border-stone-300 py-2.5 px-3 text-center">الكمية المُحوَّلة</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${tr.items.map((item, i) => `
+              <tr>
+                <td class="border border-stone-300 py-2 px-3 text-center text-xs">${i + 1}</td>
+                <td class="border border-stone-300 py-2 px-3 font-mono text-xs font-bold">${item.sku}</td>
+                <td class="border border-stone-300 py-2 px-3 font-medium">${item.name}</td>
+                <td class="border border-stone-300 py-2 px-3 text-center text-xs">${item.unit}</td>
+                <td class="border border-stone-300 py-2 px-3 text-center font-bold">${item.qty}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+          <tfoot>
+            <tr class="bg-sand-50 font-bold text-xs">
+              <td colspan="4" class="border border-stone-300 py-2.5 px-3 text-left">إجمالي الوحدات المُحوَّلة:</td>
+              <td class="border border-stone-300 py-2.5 px-3 text-center text-sm">${totalQty}</td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <div class="grid grid-cols-3 gap-6 pt-8 text-center text-xs text-stone-600">
+          <div>
+            <p class="font-bold text-charcoal-900 mb-8">توقيع أمين المخزن المُرسِل</p>
+            <div class="border-t border-dashed border-stone-400 pt-1">${src.name}</div>
+          </div>
+          <div>
+            <p class="font-bold text-charcoal-900 mb-8">توقيع السائق / المندوب</p>
+            <div class="border-t border-dashed border-stone-400 pt-1">الاسم والتوقيع</div>
+          </div>
+          <div>
+            <p class="font-bold text-charcoal-900 mb-8">توقيع المستلم بالفرع</p>
+            <div class="border-t border-dashed border-stone-400 pt-1">${dst.name}</div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('voucher-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeVoucherModal() {
+      document.getElementById('voucher-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 11. MASTER RENDER & BOOTSTRAP
+    // =========================================================================
+    function renderAll() {
+      renderRoleBannerAndKPIs();
+      switchTab(appState.activeTab);
+      lucide.createIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
